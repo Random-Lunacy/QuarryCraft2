@@ -334,7 +334,7 @@ public class Quarry extends BukkitRunnable
                         {
                             currentBlock.setType(Material.PURPLE_STAINED_GLASS);
                         }
-                        world.spawnParticle(Particle.DRAGON_BREATH, currentBlock.getLocation(), 1);
+                        world.spawnParticle(Particle.DRAGON_BREATH, currentBlock.getLocation(), 1, 1.0f);
                     }
 
                 }
