@@ -104,11 +104,11 @@ public class Quarry extends BukkitRunnable
         if (getArea() > QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth()
                 * QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength())
         {
-            tellOwner(Messages.getQuarryOversized(QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth(),
-                    QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength()));
             int xRad = (int) ((Math.sqrt(QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth()
                     * (double) QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength()) - 1) / 2);
             int zRad = xRad;
+            // Quarries are always an odd number of blocks wide, so report the size we actually use
+            tellOwner(Messages.getQuarryOversized(2 * xRad + 1, 2 * zRad + 1));
             int cx = centreChestLocation.getBlockX();
             int cz = centreChestLocation.getBlockZ();
 
