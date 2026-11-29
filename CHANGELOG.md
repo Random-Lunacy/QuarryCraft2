@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- `/qc2reload` reloaded Bukkit's default config instead of the plugin's own settings, so edits to `config.yml` only took effect after a server restart. It now reloads them.
+
 ## 0.1.0
 
 ### Changed
