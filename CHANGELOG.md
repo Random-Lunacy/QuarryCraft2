@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- `/qc2reload` reloaded Bukkit's default config instead of the plugin's own settings, so edits to `config.yml` only took effect after a server restart. It now reloads them.
 - The oversized-quarry message said the quarry was restricted to the configured size (50x50 by default) when the real size is always odd (49x49). It now reports the actual size, and the docs explain the limit.
 
 ## 0.1.0

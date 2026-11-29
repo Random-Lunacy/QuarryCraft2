@@ -53,6 +53,7 @@ By default only ops can **build** quarries. Grant `quarrycraft2.build` to the gr
 
 - [Player guide](docs/guide.md): building, fuelling and upgrading a quarry
 - [Configuration reference](docs/configuration.md)
+- [Development guide](docs/development.md): building, and testing on a local Paper server
 - [Changelog](CHANGELOG.md)
 
 ## Building

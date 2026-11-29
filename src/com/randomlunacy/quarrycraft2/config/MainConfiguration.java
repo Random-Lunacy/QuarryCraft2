@@ -20,6 +20,16 @@ public class MainConfiguration extends Configuration
         this.loadValues();
     }
 
+    /**
+     * Re-reads config.yml from disk and refreshes every cached value.
+     */
+    public void reload()
+    {
+        this.loadConfiguration();
+        this.config.addDefault("underwater-plants", Arrays.asList(defaultUnderwaterPlants));
+        this.loadValues();
+    }
+
     private Boolean doDebug;
     private List<String> underwaterPlants;
     private List<Material> underwaterPlantMaterials = new ArrayList<>();
