@@ -4,7 +4,7 @@
 
 A Spigot/Paper plugin that lets players build **fuel-driven, upgradeable quarries**. Lay out a chest, four diamond blocks and some iron bars, fuel it, and it digs out the marked area for you and drops the loot into storage chests.
 
-Inspired by the original QuarryCraft plugin.
+Based on the original [QuarryCraft](https://github.com/WarrenHood/QuarryCraft-Minecraft---Spigot-1.14-Plugin-) plugin. See [Acknowledgements](#acknowledgements).
 
 ## Features
 
@@ -73,6 +73,14 @@ The project sources live in `src/` (not the Maven default `src/main/java`); only
 
 - Quarry data is stored per world under `<world>/QuarryCraft2/` as a plain text file, with the owner saved by **name** rather than UUID.
 - There are no automated tests yet.
+
+## Acknowledgements
+
+QuarryCraft2 is a port and continuation of **QuarryCraft** by [WarrenHood](https://github.com/WarrenHood) ([source](https://github.com/WarrenHood/QuarryCraft-Minecraft---Spigot-1.14-Plugin-), [SpigotMC](https://www.spigotmc.org/resources/quarrycraft.72765/)). The quarry design, mining and fuel mechanics, and the original guide book text come from that plugin. Thank you to its author.
+
+Further development by Mike Garlick and Mitch Eatough.
+
+The original project does not currently state a license, so this repository has none either. Permission to use a specific license is being sought from the original author.
 
 ## Contributing
 
