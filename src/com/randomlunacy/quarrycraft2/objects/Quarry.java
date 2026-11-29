@@ -88,7 +88,7 @@ public class Quarry extends BukkitRunnable
 
     // TODO: Make ignored materials configurable
     static Material[] ignored =
-    {Material.BEDROCK, Material.AIR, Material.WATER, Material.LAVA, Material.GRASS, Material.GRASS_BLOCK, Material.DIRT_PATH,
+    {Material.BEDROCK, Material.AIR, Material.WATER, Material.LAVA, Material.SHORT_GRASS, Material.GRASS_BLOCK, Material.DIRT_PATH,
             Material.STONE, Material.COBBLESTONE, Material.DIRT, Material.COARSE_DIRT};
 
     // TODO: Add command to let other players use quarry
@@ -442,9 +442,9 @@ public class Quarry extends BukkitRunnable
                             {
                                 silk = true;
                             }
-                            if (enchantments.containsKey(Enchantment.LOOT_BONUS_BLOCKS))
+                            if (enchantments.containsKey(Enchantment.FORTUNE))
                             {
-                                fortune = Math.max(fortune, enchantments.get(Enchantment.LOOT_BONUS_BLOCKS));
+                                fortune = Math.max(fortune, enchantments.get(Enchantment.FORTUNE));
                             }
                         }
 
@@ -751,7 +751,7 @@ public class Quarry extends BukkitRunnable
         {
             if (fortuneLevel > 0)
             {
-                tool.addEnchantment(Enchantment.LOOT_BONUS_BLOCKS, fortuneLevel);
+                tool.addEnchantment(Enchantment.FORTUNE, fortuneLevel);
             }
         }
 
@@ -1223,7 +1223,7 @@ public class Quarry extends BukkitRunnable
                 if (addMined(blockToMine))
                 {
                     consumeFuel(energyToUse);
-                    if (thisMaterial.equals(Material.DIRT) || thisMaterial.equals(Material.GRASS)
+                    if (thisMaterial.equals(Material.DIRT) || thisMaterial.equals(Material.SHORT_GRASS)
                             || thisMaterial.equals(Material.GRASS_BLOCK))
                         world.playSound(blockToMine.getLocation(), Sound.BLOCK_GRASS_BREAK, 1.0f, 1.0f);
                     else if (thisMaterial.equals(Material.GRAVEL))
@@ -1240,7 +1240,7 @@ public class Quarry extends BukkitRunnable
                 else
                 {
                     consumeFuel(energyToUse);
-                    if (thisMaterial.equals(Material.DIRT) || thisMaterial.equals(Material.GRASS)
+                    if (thisMaterial.equals(Material.DIRT) || thisMaterial.equals(Material.SHORT_GRASS)
                             || thisMaterial.equals(Material.GRASS_BLOCK))
                         world.playSound(blockToMine.getLocation(), Sound.BLOCK_GRASS_BREAK, 1.0f, 1.0f);
                     else if (thisMaterial.equals(Material.GRAVEL))
@@ -1348,7 +1348,7 @@ public class Quarry extends BukkitRunnable
         {
             for (Entity entity : entities)
             {
-                if (entity.getType() == EntityType.DROPPED_ITEM && entity instanceof Item dropped)
+                if (entity.getType() == EntityType.ITEM && entity instanceof Item dropped)
                 {
                     toGoInChests.add(dropped.getItemStack());
                     entity.remove();

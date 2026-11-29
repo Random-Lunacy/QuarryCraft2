@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.1.0
+
+### Changed
+- Now targets Minecraft 26.x (Spigot API 26.3) and Java 25. Minecraft 1.18 and older are no longer supported.
+- Commands are registered as `/qc2reload` and `/qc2guide`. The generic `/reload` name clashed with the server's built-in command. `/guide` and `/qc2r` remain as aliases.
+- `quarrycraft2.*` now grants every QuarryCraft2 permission.
+- `plugin.yml` takes its version from `pom.xml`.
+- WorldGuard and GriefPrevention are declared as soft dependencies.
+- CI builds with JDK 25 and the PR build trigger is fixed (`branches:` rather than `branch:`).
+
+### Fixed
+- `worldguard-enabled` in `config.yml` was never read because of a typo in the code (`wordlguard-enabled`).
+- `greifprevention-enabled` renamed to `griefprevention-enabled` (old key still honoured).
+- Unknown material names in `underwater-plants` no longer add `null` entries.
+- Updated for renamed API constants (`SHORT_GRASS`, `FORTUNE`, `EntityType.ITEM`).
+
+### Removed
+- Unused HikariCP and SLF4J shading, and the duplicate `jar-with-dependencies` build. A build now produces a single jar.

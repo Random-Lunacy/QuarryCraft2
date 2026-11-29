@@ -13,8 +13,9 @@ welcome-message-enabled: true
 # Time a player must wait between guide book requests in milliseconds
 guide-book-cooldown: 300000
 
-# Enable WorldGuard support
+# Enable WorldGuard support (only used if the WorldGuard plugin is installed)
 worldguard-enabled: true
 
-# Enable GriefPrevention support
-greifprevention-enabled: true
+# Enable GriefPrevention support (only used if the GriefPrevention plugin is installed)
+# (The old misspelled key "greifprevention-enabled" is still honoured if present.)
+griefprevention-enabled: true

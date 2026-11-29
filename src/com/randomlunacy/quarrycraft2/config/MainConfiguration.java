@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.randomlunacy.quarrycraft2.utils.Logger;
+
 import org.bukkit.Material;
 
 public class MainConfiguration extends Configuration
@@ -49,8 +51,8 @@ public class MainConfiguration extends Configuration
         this.maxQuarryLength = this.config.getInt("max-quarry-length", 50);
         this.doWelcomeMessage = this.config.getBoolean("welcome-message-enabled", true);
         this.guideBookCooldown = this.config.getLong("guide-book-cooldown", 300000);
-        this.doWorldGuardProtection = this.config.getBoolean("wordlguard-enabled", true);
-        this.doGriefPreventionProtection = this.config.getBoolean("greifprevention-enabled", true);
+        this.doWorldGuardProtection = this.config.getBoolean("worldguard-enabled", this.config.getBoolean("wordlguard-enabled", true));
+        this.doGriefPreventionProtection = this.config.getBoolean("griefprevention-enabled", this.config.getBoolean("greifprevention-enabled", true));
 
         buildPlantMaterialList();
     }
@@ -64,7 +66,13 @@ public class MainConfiguration extends Configuration
         }
         for (String value : underwaterPlants)
         {
-            underwaterPlantMaterials.add(Material.getMaterial(value));
+            Material material = Material.getMaterial(value);
+            if (material == null)
+            {
+                Logger.logWarning("Ignoring unknown material in underwater-plants: " + value);
+                continue;
+            }
+            underwaterPlantMaterials.add(material);
         }
     }
 
