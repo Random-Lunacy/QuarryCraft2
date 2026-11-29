@@ -8,6 +8,11 @@ updates:
     # Check for updates once a week
     schedule:
       interval: "weekly"
+    ignore:
+      # GriefPrevention's 17.x/18.x are git tags of an unreleased development line
+      # (no published jars). Only follow real releases (16.18.x).
+      - dependency-name: "com.github.TechFortress:GriefPrevention"
+        update-types: ["version-update:semver-major"]
 
   # Enable version updates for GitHub actions
   - package-ecosystem: "github-actions"
