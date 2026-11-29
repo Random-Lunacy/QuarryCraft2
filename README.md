@@ -80,7 +80,7 @@ QuarryCraft2 is a port and continuation of **QuarryCraft** by [WarrenHood](https
 
 Further development by Mike Garlick and Mitch Eatough.
 
-The original project does not currently state a license, so this repository has none either. Permission to use a specific license is being sought from the original author.
+The original project does not currently state a license, so this repository has none either.
 
 ## Contributing
 
