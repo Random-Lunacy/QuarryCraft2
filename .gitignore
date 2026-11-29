@@ -106,3 +106,10 @@ buildNumber.properties
 .ionide
 
 # End of https://www.toptal.com/developers/gitignore/api/visualstudiocode,maven,eclipse
+### IntelliJ ###
+.idea/
+*.iml
+
+### Local test server ###
+run/
+server/
