@@ -16,6 +16,10 @@ The file is `plugins/QuarryCraft2/config.yml`. It is created on first start. Run
 
 The area limit is `max-quarry-width × max-quarry-length` (2,500 with the defaults). A layout over the limit is shrunk to a square around the centre chest, and the owner is told the size. Quarries are always an odd number of blocks wide (the centre chest plus the same radius on each side), so with the defaults the largest quarry is **49 × 49**.
 
+## Pistons and GriefPrevention
+
+QuarryCraft2 blocks pistons within 15 blocks of a quarry. GriefPrevention has its own piston rule: by default (`PistonMovement: CLAIMS_ONLY`) pistons only work inside claims, so they will not extend in unclaimed land. This is configurable in GriefPrevention; see its [piston movement setting](https://docs.griefprevention.com/configuration/#piston-movement).
+
 ## Hidden options
 
 These aren't in the default file but are read if present:
