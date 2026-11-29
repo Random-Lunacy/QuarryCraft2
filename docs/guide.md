@@ -12,7 +12,7 @@ Everything below is also in the in-game guide (`/qc2guide`).
 6. Put **fuel** in the centre chest.
 7. **Sneak-left-click** the centre chest. The quarry is created and starts mining.
 
-You need the `quarrycraft2.build` permission, and you are limited to `quarry-limit` quarries (default 5) of at most `max-quarry-width` × `max-quarry-length` blocks (default 50 × 50). If WorldGuard or GriefPrevention is installed, the whole area must be somewhere you can build.
+You need the `quarrycraft2.build` permission, and you are limited to `quarry-limit` quarries (default 5) whose area is at most `max-quarry-width` × `max-quarry-length` blocks. Quarries are always an odd number of blocks wide, so with the defaults (50 × 50) the largest quarry is 49 × 49. An oversized layout is not refused: it is shrunk around the centre chest and you are told the size you got. If WorldGuard or GriefPrevention is installed, the whole area must be somewhere you can build.
 
 ## Fuel
 

@@ -5,12 +5,16 @@ The file is `plugins/QuarryCraft2/config.yml`. It is created on first start. Run
 | Key | Default | Description |
 |---|---|---|
 | `quarry-limit` | `5` | Maximum quarries per player |
-| `max-quarry-width` | `50` | Maximum quarry width in blocks |
-| `max-quarry-length` | `50` | Maximum quarry length in blocks |
+| `max-quarry-width` | `50` | Together with the length, sets the maximum quarry area (width × length) |
+| `max-quarry-length` | `50` | See above |
 | `welcome-message-enabled` | `true` | Show the plugin welcome message on join |
 | `guide-book-cooldown` | `300000` | Milliseconds a player must wait between guide book requests |
 | `worldguard-enabled` | `true` | Respect WorldGuard regions (only if WorldGuard is installed) |
 | `griefprevention-enabled` | `true` | Respect GriefPrevention claims (only if GriefPrevention is installed) |
+
+## Quarry size
+
+The area limit is `max-quarry-width × max-quarry-length` (2,500 with the defaults). A layout over the limit is shrunk to a square around the centre chest, and the owner is told the size. Quarries are always an odd number of blocks wide (the centre chest plus the same radius on each side), so with the defaults the largest quarry is **49 × 49**.
 
 ## Hidden options
 
