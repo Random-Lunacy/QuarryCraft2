@@ -4,21 +4,25 @@
 #
 name: QuarryCraft2
 main: com.randomlunacy.quarrycraft2.QuarryCraft2
-version: 0.0.1
-api-version: 1.18
-website: https://www.randomlunacy.com/
+version: ${project.version}
+api-version: "26.1"
+website: https://github.com/Random-Lunacy/QuarryCraft2
+authors: [Random-Lunacy]
+description: Fuel-driven, upgradeable quarries
 depend: []
-softdepend: []
+softdepend: [WorldGuard, GriefPrevention]
 
 commands:
-  reload:
-    aliases: [ 'qc2reload' ]
-    description: Reload the configuration
+  qc2reload:
+    aliases: [ 'qc2r' ]
+    description: Reload the QuarryCraft2 configuration
+    permission: quarrycraft2.reload
     permission-message: Permission quarrycraft2.reload is required to use this command
     usage: /<command> to reload the QuarryCraft2 configuration.
-  guide:
-    aliases: [ 'qc2guide' ]
+  qc2guide:
+    aliases: [ 'guide' ]
     description: Gives player a guide to QuarryCraft2
+    permission: quarrycraft2.guide
     permission-message: Permission quarrycraft2.guide is required to use this command
     usage: /<command> to receive a QuarryCraft2 guide
 
@@ -27,11 +31,15 @@ permissions:
     description: Gives access to all QuarryCraft2 commands
     children:
       quarrycraft2.reload: true
+      quarrycraft2.guide: true
+      quarrycraft2.build: true
+      quarrycraft2.use: true
+      quarrycraft2.useall: true
   quarrycraft2.reload:
-    description: Gives access to hte qc2reload command
+    description: Gives access to the /qc2reload command
     default: op
   quarrycraft2.guide:
-    description: Gives access to the qc2guide command
+    description: Gives access to the /qc2guide command
     default: true
   quarrycraft2.build:
     description: Gives permission to build quarries
