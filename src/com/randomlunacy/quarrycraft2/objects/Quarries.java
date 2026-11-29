@@ -257,7 +257,7 @@ public class Quarries
     {
         for (Quarry q : myQuarries)
         {
-            if (!q.pistonAllowed(w, x, y, z))
+            if (q.isPistonNearby(w, x, y, z))
                 return false;
         }
         return true;

@@ -195,7 +195,8 @@ public class Quarry extends BukkitRunnable
         return (owner != null) && p.getName().equals(owner);
     }
 
-    public boolean pistonAllowed(World w, int x, int y, int z)
+    /** True if the given position is within the zone around this quarry where pistons are not allowed. */
+    public boolean isPistonNearby(World w, int x, int y, int z)
     {
         return (world.getName().equals(w.getName()) && x >= minX - 15 && x <= maxX + 15 && z >= minZ - 15 && z <= maxZ + 15
                 && y >= centreChestLocation.getBlockY() - 16 && y <= centreChestLocation.getBlockY() + 16);
