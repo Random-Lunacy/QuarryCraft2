@@ -10,6 +10,16 @@ mvn package
 
 The jar is written to `target/QuarryCraft2-<version>.jar`. CI runs the same command on every pull request and on every push to `main`.
 
+## Unit tests
+
+Tests are in `test/` and use JUnit 5 with [MockBukkit](https://github.com/MockBukkit/MockBukkit), which provides a mock server. `mvn package` runs them, so CI does too; run just the tests with:
+
+```bash
+mvn test
+```
+
+Two things in `pom.xml` look odd but are needed. MockBukkit needs the Paper API on the test classpath, so `paper-api` is a test dependency listed *before* `spigot-api`, so that Paper's classes win. Its version must match the build named in MockBukkit's jar manifest (`Paper-Version`), not the server build you run locally. The shipped jar is unaffected. MockBukkit does not simulate fluid flow, so water behaviour still needs a live server.
+
 ## Testing on a local server
 
 `scripts/dev-server.sh` builds the plugin, copies the jar into `run/plugins/` and starts a Paper server in `run/`. The `run/` folder is gitignored.
