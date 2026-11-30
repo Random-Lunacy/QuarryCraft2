@@ -24,6 +24,7 @@ import org.bukkit.block.ShulkerBox;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -205,6 +206,23 @@ public final class QuarryOutput
             }
         }
         return toGoInChests.isEmpty();
+    }
+
+    /**
+     * Picks up item entities lying near a block that was just mined (for example dripstone that fell) and queues them, so they do
+     * not end up on the ground. Looks 3 blocks to each side and 30 up and down.
+     */
+    public void collectDroppedItems(Location near)
+    {
+        Collection<Entity> entities = world.getNearbyEntities(near, 3, 30, 3);
+        for (Entity entity : entities)
+        {
+            if (entity.getType() == EntityType.ITEM && entity instanceof Item dropped)
+            {
+                toGoInChests.add(dropped.getItemStack());
+                entity.remove();
+            }
+        }
     }
 
     /** Gives back the chunk tickets this quarry holds. Call when the quarry is removed. */

@@ -446,6 +446,74 @@ class QuarryOutputTest
         assertEquals(1, ticketsRemoved.get());
     }
 
+    // ---- sweeping up dropped items ----
+
+    private org.bukkit.entity.Item dropAt(int x, int y, int z, Material m, int amount)
+    {
+        return world.dropItem(new Location(world, x, y, z), item(m, amount));
+    }
+
+    @Test
+    void itemsNearTheMinedBlockAreQueuedAndRemoved()
+    {
+        org.bukkit.entity.Item dripstone = dropAt(10, 60, 10, Material.POINTED_DRIPSTONE, 3);
+        out.collectDroppedItems(new Location(world, 10, 60, 10));
+        assertEquals(1, out.queued());
+        assertTrue(dripstone.isDead() || !dripstone.isValid(), "the item entity was removed");
+    }
+
+    @Test
+    void theQueuedItemKeepsItsTypeAndAmount()
+    {
+        dropAt(10, 60, 10, Material.POINTED_DRIPSTONE, 3);
+        out.collectDroppedItems(new Location(world, 10, 60, 10));
+        barsEast(1);
+        Inventory chest = chestAt(2, CY + 1, 0);
+        assertTrue(out.storeQueued());
+        assertEquals(3, count(chest, Material.POINTED_DRIPSTONE));
+    }
+
+    @Test
+    void theSweepReachesAtLeastTwoBlocksSidewaysAndTwentyNineUpAndDown()
+    {
+        // (The edges themselves, 3 and 30, are not tested: whether an item exactly on the edge counts depends on the server.)
+        dropAt(12, 60, 10, Material.DIRT, 1);
+        dropAt(8, 60, 12, Material.DIRT, 1);
+        dropAt(10, 89, 10, Material.DIRT, 1);
+        dropAt(10, 31, 10, Material.DIRT, 1);
+        out.collectDroppedItems(new Location(world, 10, 60, 10));
+        assertEquals(4, out.queued());
+    }
+
+    @Test
+    void itemsFurtherAwayAreLeftAlone()
+    {
+        org.bukkit.entity.Item farSide = dropAt(14, 60, 10, Material.DIRT, 1);
+        org.bukkit.entity.Item farUp = dropAt(10, 91, 10, Material.DIRT, 1);
+        org.bukkit.entity.Item farDown = dropAt(10, 29, 10, Material.DIRT, 1);
+        out.collectDroppedItems(new Location(world, 10, 60, 10));
+        assertEquals(0, out.queued());
+        assertFalse(farSide.isDead());
+        assertFalse(farUp.isDead());
+        assertFalse(farDown.isDead());
+    }
+
+    @Test
+    void entitiesThatAreNotItemsAreLeftAlone()
+    {
+        ItemFrame frame = world.spawn(new Location(world, 10, 60, 10), ItemFrame.class);
+        out.collectDroppedItems(new Location(world, 10, 60, 10));
+        assertEquals(0, out.queued());
+        assertFalse(frame.isDead());
+    }
+
+    @Test
+    void sweepingWithNothingAroundDoesNothing()
+    {
+        out.collectDroppedItems(new Location(world, 10, 60, 10));
+        assertEquals(0, out.queued());
+    }
+
     // ---- item frames (filtering) ----
 
     private void frameAbove(int x, int y, int z, Material shown)
