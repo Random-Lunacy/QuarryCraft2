@@ -13,6 +13,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      checks: write
 
     steps:
     - uses: actions/checkout@v7
@@ -24,3 +25,14 @@ jobs:
 
     - name: Build with Maven
       run: mvn -B package --file pom.xml
+
+    # Publishes the unit test results as a "Test report" check with a summary and failure annotations.
+    # Never fails the build itself (it cannot write checks on Dependabot PRs, for example).
+    - name: Test report
+      if: always()
+      continue-on-error: true
+      uses: mikepenz/action-junit-report@v6
+      with:
+        report_paths: 'target/surefire-reports/TEST-*.xml'
+        check_name: Test report
+        detailed_summary: true
