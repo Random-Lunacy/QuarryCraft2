@@ -84,6 +84,10 @@ public class Quarry extends BukkitRunnable
     HashMap<Chunk, Boolean> chunks = new HashMap<>();
     EnumMap<Material, ItemStack> compressionMap = new EnumMap<>(Material.class); // TODO: Make compressionMap global/cross
                                                                                  // quarry
+    // Glass this quarry placed inside its own footprint to stop fluid refilling cleared blocks.
+    // Cleared for free when the mining cursor reaches it. In memory only.
+    private final Set<Block> placedGlass = new HashSet<>();
+
     Queue<ItemStack> toGoInChests = new ArrayBlockingQueue<>(30); // TODO: Add Persistance of toGoInChests
 
     // TODO: Make ignored materials configurable
@@ -1126,39 +1130,58 @@ public class Quarry extends BukkitRunnable
         return currentBlock;
     }
 
+    /**
+     * Seals fluid next to the cell the cursor is on, before that cell becomes air, so that fluid cannot flow back into it.
+     * Neighbours outside the footprint become permanent glass border. Neighbours inside become glass that is recorded in
+     * {@link #placedGlass} and cleared for free when the cursor reaches them.
+     */
     private void handleFluid(Material fluid, Block blockToMine)
     {
         Material thisMaterial = blockToMine.getType();
         List<Material> underwaterPlants = QuarryCraft2.getInstance().getMainConfig().getUnderwaterPlants();
 
         Material replacement = Material.GLASS;
-        Set<BlockFace> faces = Set.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST);
+        Set<BlockFace> faces = Set.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST, BlockFace.UP);
 
         for (BlockFace blockFace : faces)
         {
             Block checkBlock = blockToMine.getRelative(blockFace);
-            Material borderMaterial = Material.GLASS;
 
-            boolean outside = ptOutside(checkBlock.getLocation());
+            boolean isFluid = checkBlock.getType().equals(fluid);
+            // Passable waterlogged blocks (no hit-box) and underwater plants that do not report as Waterlogged (the list of
+            // types is defined in config) hold water that would flow into the cleared cell.
+            boolean holdsWater = (checkBlock.getBlockData() instanceof Waterlogged block && block.isWaterlogged()
+                    && checkBlock.isPassable()) || underwaterPlants.contains(checkBlock.getType());
 
-            if (outside && ((checkBlock.getBlockData() instanceof Waterlogged block && block.isWaterlogged()
-                    && checkBlock.isPassable()) || checkBlock.getType().equals(fluid)))
+            boolean inside = !ptOutside(checkBlock.getLocation());
+            // Only fluid *sources* can create a new source in the cleared cell, so inside the footprint flowing fluid is left
+            // alone. Sealing it would leave stray glass behind cells the cursor has already passed. Outside the footprint
+            // everything is sealed, as it has to hold back all of the fluid around the quarry.
+            boolean isSealableFluid = isFluid
+                    && (!inside || (checkBlock.getBlockData() instanceof Levelled level && level.getLevel() == 0));
+
+            if (isSealableFluid || holdsWater)
             {
-                // This will set any water block like a source block or flowing water to the border material.
-                // It will also catch passable waterlogged blocks (no hit-box) that would allow water to flow.
-                checkBlock.setType(borderMaterial);
+                // Inside the footprint these blocks would be mined anyway, so collect their drops before sealing them,
+                // at the same fuel cost as mining them on land. If the quarry cannot pay, leave the block alone: it is mined
+                // normally (and the quarry pauses for fuel) when the cursor reaches it. The drops are skipped if the output
+                // queue is nearly full, so a stuck queue can never overflow here.
+                if (inside && holdsWater && !isFluid && toGoInChests.size() < 20)
+                {
+                    float energyToUse = checkBlock.getType().getHardness() * energyMod;
+                    if (!hasFuel(energyToUse))
+                        continue;
+                    consumeFuel(energyToUse);
+                    addMined(checkBlock);
+                }
+                checkBlock.setType(replacement);
+                if (inside)
+                    placedGlass.add(checkBlock);
             }
-            else if (outside && underwaterPlants.contains(checkBlock.getType()))
-            {
-                // This will set underwater plants that do not report as Waterlogged to the border material.
-                // The list of types to check is defined in config.
-                checkBlock.setType(borderMaterial);
-            }
-            else if (checkBlock.getX() < blockToMine.getX() && checkBlock.getType().equals(fluid)
+            else if (blockFace != BlockFace.UP && checkBlock.getX() < blockToMine.getX() && checkBlock.getType().equals(fluid)
                     && checkBlock.getBlockData() instanceof Levelled level && level.getLevel() == 0)
             {
-                // It's possible due to water shapes that we create a source block behind us, which will refill source blocks as
-                // we move forward
+                // Kept from the original logic: a source behind the cursor is handled by clearing the current block.
                 blockToMine.setType(Material.AIR);
             }
         }
@@ -1166,7 +1189,22 @@ public class Quarry extends BukkitRunnable
         if (thisMaterial.equals(fluid) && blockToMine.getBlockData() instanceof Levelled level && level.getLevel() == 0)
         {
             blockToMine.setType(replacement, false);
+            placedGlass.add(blockToMine);
         }
+    }
+
+    /**
+     * If this block is glass the quarry placed itself, clears it to air (no fuel, no drop) and returns true.
+     * Glass that is not in the recorded set is ordinary glass and is left alone.
+     */
+    private boolean clearPlacedGlass(Block block)
+    {
+        if (placedGlass.remove(block) && block.getType().equals(Material.GLASS))
+        {
+            block.setType(Material.AIR);
+            return true;
+        }
+        return false;
     }
 
     public void mineNextBlock()
@@ -1181,6 +1219,7 @@ public class Quarry extends BukkitRunnable
             handleFluid(Material.LAVA, blockToMine);
             // Ignore air, water, lava, or bedrock
             blockToMine = findNextBlock(); // Re-get the block in case of fluid handling
+            clearPlacedGlass(blockToMine); // Glass we placed is cleared for free; read the material only afterwards
             Material thisMaterial = blockToMine.getType();
             while (thisMaterial.equals(Material.AIR) || thisMaterial.equals(Material.WATER)
                     || thisMaterial.equals(Material.LAVA) || thisMaterial.equals(Material.BEDROCK))
@@ -1192,18 +1231,13 @@ public class Quarry extends BukkitRunnable
                 handleFluid(Material.LAVA, blockToMine);
                 blockToMine = findNextBlock(); // Re-get the block in case of fluid handling
 
-                // Make sure the current block is air if liquid handling converted it.
-                if (blockToMine.getType().equals(Material.GLASS))
-                    blockToMine.setType(Material.AIR);
+                // Glass we placed while sealing fluid is cleared for free; read the material only afterwards.
+                clearPlacedGlass(blockToMine);
 
                 thisMaterial = blockToMine.getType();
                 if (nextX == maxX && nextY == worldBottom && nextZ == maxZ)
                     break;
             }
-
-            // Make sure the current block is air if liquid handling converted it.
-            if (blockToMine.getType().equals(Material.GLASS))
-                blockToMine.setType(Material.AIR);
 
             if (thisMaterial.equals(Material.AIR) || thisMaterial.equals(Material.WATER) || thisMaterial.equals(Material.LAVA)
                     || thisMaterial.equals(Material.BEDROCK))
