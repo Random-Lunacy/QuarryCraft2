@@ -50,6 +50,7 @@ public class Quarries
         if (i != -1)
         {
             myQuarries.get(i).cancel();
+            myQuarries.get(i).releaseResources();
             myQuarries.remove(i);
             saveQuarries();
         }

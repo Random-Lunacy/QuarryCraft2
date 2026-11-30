@@ -3,8 +3,7 @@ package com.randomlunacy.quarrycraft2.quarry;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.HashSet;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -51,12 +50,12 @@ public final class QuarryOutput
     private final Supplier<QuarryBounds> bounds;
     private final Supplier<QuarryUpgrades> upgrades;
     private final Function<ItemStack, ItemStack> compressor;
-    private final Function<Chunk, Boolean> chunkTicket;
+    private final ChunkTickets chunkTickets;
 
     private final Queue<ItemStack> toGoInChests = new ArrayBlockingQueue<>(QUEUE_CAPACITY); // TODO: Persist the queue
     // TODO: Make the compression map global/cross quarry
     private final EnumMap<Material, ItemStack> compressionMap = new EnumMap<>(Material.class);
-    private final Map<Chunk, Boolean> chunks = new HashMap<>();
+    private final Set<Chunk> heldChunks = new HashSet<>();
 
     /**
      * @param bounds and
@@ -65,19 +64,19 @@ public final class QuarryOutput
     public QuarryOutput(World world, Location centre, Supplier<QuarryBounds> bounds, Supplier<QuarryUpgrades> upgrades)
     {
         this(world, centre, bounds, upgrades, item -> compressedFormOf(world, item),
-                chunk -> chunk.addPluginChunkTicket(QuarryCraft2.getInstance()));
+                QuarryCraft2.getInstance().getChunkTickets());
     }
 
-    /** For tests: lets the storage-block lookup and the chunk ticketing be replaced. */
+    /** For tests: lets the storage-block lookup and the chunk tickets be replaced. */
     QuarryOutput(World world, Location centre, Supplier<QuarryBounds> bounds, Supplier<QuarryUpgrades> upgrades,
-            Function<ItemStack, ItemStack> compressor, Function<Chunk, Boolean> chunkTicket)
+            Function<ItemStack, ItemStack> compressor, ChunkTickets chunkTickets)
     {
         this.world = world;
         this.centre = centre;
         this.bounds = bounds;
         this.upgrades = upgrades;
         this.compressor = compressor;
-        this.chunkTicket = chunkTicket;
+        this.chunkTickets = chunkTickets;
     }
 
     public static boolean isShulkerBox(Material mat)
@@ -208,6 +207,14 @@ public final class QuarryOutput
         return toGoInChests.isEmpty();
     }
 
+    /** Gives back the chunk tickets this quarry holds. Call when the quarry is removed. */
+    public void releaseChunkTickets()
+    {
+        for (Chunk chunk : heldChunks)
+            chunkTickets.release(chunk);
+        heldChunks.clear();
+    }
+
     /** The nine-to-one storage block for an item (iron ingot to iron block), or air if it has none. */
     public static ItemStack compressedFormOf(World world, ItemStack item)
     {
@@ -249,16 +256,13 @@ public final class QuarryOutput
 
         Block toCheck = world.getBlockAt(x, y, z);
 
-        // Ensure the chunk is loaded, so that entities are loaded.
-        Chunk chunk = world.getChunkAt(toCheck);
-
-        if (!chunks.containsKey(chunk))
-        {
-            chunks.put(chunk, chunkTicket.apply(chunk));
-        }
-
         if (toCheck.getType().equals(Material.CHEST) || toCheck.getType().equals(Material.TRAPPED_CHEST))
         {
+            // Keep the chunk loaded, so that the item frames on the chest are loaded too.
+            Chunk chunk = world.getChunkAt(toCheck);
+            if (heldChunks.add(chunk))
+                chunkTickets.acquire(chunk);
+
             ItemStack storageBlock = getCompressedStorage(items);
             boolean filtered = false;
             // Look for frames for filtering - Start with UP as the only location to support

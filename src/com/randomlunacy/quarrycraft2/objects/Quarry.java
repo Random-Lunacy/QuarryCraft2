@@ -378,6 +378,12 @@ public class Quarry extends BukkitRunnable
         return centreChest.getInventory();
     }
 
+    /** Gives back what this quarry holds on the server (the chunk tickets for its storage chests). Call when it is removed. */
+    public void releaseResources()
+    {
+        output.releaseChunkTickets();
+    }
+
     public boolean isShulkerBox(Material mat)
     {
         return QuarryOutput.isShulkerBox(mat);

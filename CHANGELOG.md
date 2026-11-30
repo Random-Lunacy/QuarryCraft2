@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- A quarry now keeps only the chunks that hold one of its storage chests loaded, and gives them back when the quarry is removed. Before, it loaded every chunk it looked in, even where there was no chest, and never let them go until the server restarted (#96).
 - White and yellow shulker boxes now work as block filters. They were the only two of the 17 that were not recognised (#96).
 - The quarry size limit now counts the real area. It was applied to (width - 2) x (length - 2), so with the default 50 x 50 limit a 51 x 51 quarry was allowed; the limit is now 49 x 49, as the message and the docs say. Existing quarries are not changed (#90).
 - The crafting-table upgrade (crafting storage blocks) no longer duplicates items. When fewer than 9 items arrived on top of a stack in the chest and the total was more than 9, the arriving items were stored again after the block was crafted (#95).

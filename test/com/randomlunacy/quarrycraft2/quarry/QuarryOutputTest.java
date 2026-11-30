@@ -39,6 +39,8 @@ class QuarryOutputTest
     private QuarryBounds bounds;
     private QuarryUpgrades upgrades;
     private AtomicInteger tickets;
+    private AtomicInteger ticketsRemoved;
+    private ChunkTickets chunkTickets;
     private QuarryOutput out;
 
     @BeforeEach
@@ -49,6 +51,12 @@ class QuarryOutputTest
         bounds = new QuarryBounds(-5, 5, -5, 5);
         upgrades = QuarryUpgrades.NONE;
         tickets = new AtomicInteger();
+        ticketsRemoved = new AtomicInteger();
+        chunkTickets = new ChunkTickets(chunk ->
+        {
+            tickets.incrementAndGet();
+            return true;
+        }, chunk -> ticketsRemoved.incrementAndGet());
         out = newOutput(item -> new ItemStack(Material.AIR));
     }
 
@@ -60,11 +68,7 @@ class QuarryOutputTest
 
     private QuarryOutput newOutput(Function<ItemStack, ItemStack> compressor)
     {
-        return new QuarryOutput(world, new Location(world, 0, CY, 0), () -> bounds, () -> upgrades, compressor, chunk ->
-        {
-            tickets.incrementAndGet();
-            return true;
-        });
+        return new QuarryOutput(world, new Location(world, 0, CY, 0), () -> bounds, () -> upgrades, compressor, chunkTickets);
     }
 
     private Inventory chestAt(int x, int y, int z)
@@ -384,18 +388,62 @@ class QuarryOutputTest
     }
 
     @Test
-    void eachChunkIsTicketedOnlyOnce()
+    void onlyChunksWithAStorageChestAreTicketed()
     {
         barsEast(2);
         chestAt(2, CY + 1, 0);
         chestAt(3, CY + 1, 0);
         out.queue(item(Material.DIRT, 5));
         out.storeQueued();
-        // The probed positions at z = -1 and z = 0 are in two different chunks
-        assertEquals(2, tickets.get());
+        // The probed positions at z = -1 are in another chunk, but hold no chest
+        assertEquals(1, tickets.get());
         out.queue(item(Material.DIRT, 5));
         out.storeQueued();
-        assertEquals(2, tickets.get(), "chunks already ticketed are not ticketed again");
+        assertEquals(1, tickets.get(), "a chunk already held is not ticketed again");
+    }
+
+    @Test
+    void noTicketsAreTakenWhenThereAreNoChests()
+    {
+        barsEast(2);
+        out.queue(item(Material.DIRT, 5));
+        out.storeQueued();
+        assertEquals(0, tickets.get());
+    }
+
+    @Test
+    void releasingHandsEveryTicketBack()
+    {
+        barsEast(1);
+        chestAt(2, CY + 1, 0);
+        Inventory full = chestAt(2, CY, -1);
+        for (int i = 0; i < full.getSize(); i++)
+            full.setItem(i, item(Material.COBBLESTONE, 64));
+        out.queue(item(Material.DIRT, 5));
+        out.storeQueued();
+        // The full chest (in the chunk to the north) and the chest above the bar are both probed
+        assertEquals(2, tickets.get());
+        out.releaseChunkTickets();
+        assertEquals(2, ticketsRemoved.get());
+        out.releaseChunkTickets();
+        assertEquals(2, ticketsRemoved.get(), "releasing twice does nothing more");
+    }
+
+    @Test
+    void aChunkSharedByTwoQuarriesStaysTicketedUntilBothRelease()
+    {
+        barsEast(1);
+        chestAt(2, CY + 1, 0);
+        QuarryOutput other = newOutput(item -> new ItemStack(Material.AIR));
+        out.queue(item(Material.DIRT, 5));
+        out.storeQueued();
+        other.queue(item(Material.DIRT, 5));
+        other.storeQueued();
+        assertEquals(1, tickets.get(), "one ticket for the shared chunk");
+        out.releaseChunkTickets();
+        assertEquals(0, ticketsRemoved.get(), "the other quarry still needs it");
+        other.releaseChunkTickets();
+        assertEquals(1, ticketsRemoved.get());
     }
 
     // ---- item frames (filtering) ----
