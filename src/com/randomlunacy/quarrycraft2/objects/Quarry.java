@@ -1153,9 +1153,15 @@ public class Quarry extends BukkitRunnable
             boolean holdsWater = (checkBlock.getBlockData() instanceof Waterlogged block && block.isWaterlogged()
                     && checkBlock.isPassable()) || underwaterPlants.contains(checkBlock.getType());
 
-            if (isFluid || holdsWater)
+            boolean inside = !ptOutside(checkBlock.getLocation());
+            // Only fluid *sources* can create a new source in the cleared cell, so inside the footprint flowing fluid is left
+            // alone. Sealing it would leave stray glass behind cells the cursor has already passed. Outside the footprint
+            // everything is sealed, as it has to hold back all of the fluid around the quarry.
+            boolean isSealableFluid = isFluid
+                    && (!inside || (checkBlock.getBlockData() instanceof Levelled level && level.getLevel() == 0));
+
+            if (isSealableFluid || holdsWater)
             {
-                boolean inside = !ptOutside(checkBlock.getLocation());
                 // Inside the footprint these blocks would be mined anyway, so collect their drops before sealing them.
                 // Skipped if the output queue is nearly full, so a stuck queue can never overflow here.
                 if (inside && holdsWater && !isFluid && toGoInChests.size() < 20)
