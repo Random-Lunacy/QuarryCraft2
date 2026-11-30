@@ -7,6 +7,7 @@ import com.randomlunacy.quarrycraft2.listeners.BlockPistonListener;
 import com.randomlunacy.quarrycraft2.listeners.PlayerClickHandler;
 import com.randomlunacy.quarrycraft2.listeners.PlayerJoinListener;
 import com.randomlunacy.quarrycraft2.objects.Quarries;
+import com.randomlunacy.quarrycraft2.quarry.ChunkTickets;
 import com.randomlunacy.quarrycraft2.tasks.QuarryCleaner;
 
 import org.bukkit.plugin.java.JavaPlugin;
@@ -27,6 +28,8 @@ public class QuarryCraft2 extends JavaPlugin
 
     private MainConfiguration configuration;
 
+    private ChunkTickets chunkTickets;
+
     public static synchronized QuarryCraft2 getInstance()
     {
         return pluginInstance;
@@ -40,6 +43,12 @@ public class QuarryCraft2 extends JavaPlugin
     public MainConfiguration getMainConfig()
     {
         return configuration;
+    }
+
+    /** The chunks kept loaded for quarries' storage chests. */
+    public ChunkTickets getChunkTickets()
+    {
+        return chunkTickets;
     }
 
     public Quarries getQuarryList()
@@ -57,6 +66,7 @@ public class QuarryCraft2 extends JavaPlugin
 
         // Save default configs if they not exist. Then load the configurations into memory
         configuration = new MainConfiguration();
+        chunkTickets = ChunkTickets.forPlugin(this);
         quarries = new Quarries();
 
         this.setupCommands();

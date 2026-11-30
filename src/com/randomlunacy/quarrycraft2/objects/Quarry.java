@@ -378,6 +378,12 @@ public class Quarry extends BukkitRunnable
         return centreChest.getInventory();
     }
 
+    /** Gives back what this quarry holds on the server (the chunk tickets for its storage chests). Call when it is removed. */
+    public void releaseResources()
+    {
+        output.releaseChunkTickets();
+    }
+
     public boolean isShulkerBox(Material mat)
     {
         return QuarryOutput.isShulkerBox(mat);
@@ -443,11 +449,9 @@ public class Quarry extends BukkitRunnable
                 p.hasPermission(QuarryCraft2.USE_QUARRIES_PERMISSION), p.hasPermission(QuarryCraft2.USE_ALL_QUARRIES_PERMISSION));
     }
 
-    // TODO: This is (width - 2) * (length - 2), not the real area (see #90). Kept as is so the size limit does not change in
-    // a refactor; QuarryBounds.area() is the correct value.
     public int getArea()
     {
-        return Math.abs(minX - maxX + 1) * Math.abs(minZ - maxZ + 1);
+        return bounds().area();
     }
 
     public void setBounds()
