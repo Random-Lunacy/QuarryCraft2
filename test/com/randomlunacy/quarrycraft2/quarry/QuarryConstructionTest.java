@@ -79,6 +79,66 @@ class QuarryConstructionTest
         assertTrue(message.contains("49x49"), message);
     }
 
+    // The default limit is 50 x 50 = 2,500 blocks. Quarries are always an odd number of blocks wide.
+
+    @Test
+    void aFortyNineByFortyNineQuarryIsWithinTheLimit()
+    {
+        Chest chest = QuarryFixtures.buildLayout(world, 100, 100, 100, 23, 23, 23, 23);
+        Quarry q = new Quarry(chest, "Owner");
+        assertEquals(76, q.getMinX());
+        assertEquals(124, q.getMaxX());
+        assertNull(owner.nextMessage(), "49 x 49 = 2,401 blocks is within 2,500");
+    }
+
+    @Test
+    void aFiftyOneByFiftyOneQuarryIsOverTheLimitAndIsCappedAtFortyNine()
+    {
+        Chest chest = QuarryFixtures.buildLayout(world, 100, 100, 100, 24, 24, 24, 24);
+        Quarry q = new Quarry(chest, "Owner");
+        assertEquals(76, q.getMinX(), "51 x 51 = 2,601 blocks is over 2,500, so it is capped at 49 x 49");
+        assertEquals(124, q.getMaxX());
+        assertEquals(76, q.getMinZ());
+        assertEquals(124, q.getMaxZ());
+        String message = owner.nextMessage();
+        assertNotNull(message);
+        assertTrue(message.contains("49x49"), message);
+    }
+
+    @Test
+    void aLongNarrowQuarryIsJudgedByItsRealArea()
+    {
+        // 59 x 41 = 2,419 blocks: within the limit, so the shape is kept
+        Chest chest = QuarryFixtures.buildLayout(world, 200, 100, 200, 28, 28, 19, 19);
+        Quarry q = new Quarry(chest, "Owner");
+        assertEquals(171, q.getMinX());
+        assertEquals(229, q.getMaxX());
+        assertEquals(180, q.getMinZ());
+        assertEquals(220, q.getMaxZ());
+        assertNull(owner.nextMessage());
+    }
+
+    @Test
+    void aLongNarrowQuarryJustOverTheLimitIsCapped()
+    {
+        // 61 x 41 = 2,501 blocks: one over the limit
+        Chest chest = QuarryFixtures.buildLayout(world, 300, 100, 300, 29, 29, 19, 19);
+        Quarry q = new Quarry(chest, "Owner");
+        assertEquals(276, q.getMinX());
+        assertEquals(324, q.getMaxX());
+        assertEquals(276, q.getMinZ());
+        assertEquals(324, q.getMaxZ());
+        assertNotNull(owner.nextMessage());
+    }
+
+    @Test
+    void getAreaIsTheRealNumberOfBlocks()
+    {
+        Chest chest = QuarryFixtures.buildLayout(world, 0, 100, 0, 3, 3, 1, 1);
+        Quarry q = new Quarry(chest, "Owner");
+        assertEquals(9 * 5, q.getArea());
+    }
+
     @Test
     void miningStartsAtTheTopLeftTwoBlocksBelowTheChest()
     {

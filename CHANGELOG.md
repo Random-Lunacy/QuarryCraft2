@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- The quarry size limit now counts the real area. It was applied to (width - 2) x (length - 2), so with the default 50 x 50 limit a 51 x 51 quarry was allowed; the limit is now 49 x 49, as the message and the docs say. Existing quarries are not changed (#90).
 - The crafting-table upgrade (crafting storage blocks) no longer duplicates items. When fewer than 9 items arrived on top of a stack in the chest and the total was more than 9, the arriving items were stored again after the block was crafted (#95).
 - Classic-mode quarries no longer stall on water that refills cleared blocks (#29), and no longer charge fuel for the glass they place while sealing it.
 - Pistons were blocked everywhere except inside the zone shared by all quarries (so, with several quarries, everywhere). They are now blocked only within 15 blocks of a quarry.
