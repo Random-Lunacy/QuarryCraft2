@@ -13,12 +13,12 @@ import com.randomlunacy.quarrycraft2.quarry.QuarryBounds;
 import com.randomlunacy.quarrycraft2.quarry.QuarryFuelStore;
 import com.randomlunacy.quarrycraft2.quarry.QuarryLayout;
 import com.randomlunacy.quarrycraft2.quarry.QuarryOutput;
+import com.randomlunacy.quarrycraft2.quarry.QuarryPlatform;
 import com.randomlunacy.quarrycraft2.quarry.QuarryProtection;
 import com.randomlunacy.quarrycraft2.quarry.QuarryUpgrades;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -65,10 +65,7 @@ public class Quarry extends BukkitRunnable
     boolean silkTouch = false;
     boolean craftStorageBlock = false;
 
-    boolean platformDone;
-    boolean clearedPlatform;
-    int platX;
-    int platZ;
+    private final QuarryPlatform platform;
 
     float energyMod = 1.0f;
 
@@ -92,6 +89,7 @@ public class Quarry extends BukkitRunnable
         this.centreChestLocation = centreChest.getLocation();
         world = centreChest.getWorld();
         output = new QuarryOutput(world, centreChestLocation, this::bounds, this::currentUpgrades);
+        platform = new QuarryPlatform(world, centreChestLocation, this::bounds);
         setBounds();
         if (getArea() > QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth()
                 * QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength())
@@ -117,9 +115,8 @@ public class Quarry extends BukkitRunnable
             doWGProtection();
         if (QuarryCraft2.getInstance().getMainConfig().isGriefPreventionProtectionEnabled())
             doGPProtection();
-        clearedPlatform = false;
-        platX = minX - 1;
-        platZ = minZ - 1;
+        platform.setCleared(false);
+        platform.resetCursor();
         paused = false;
         finished = false;
 
@@ -137,8 +134,7 @@ public class Quarry extends BukkitRunnable
         nextX = minX;
         nextY = centreChestLocation.getBlockY() - 2;
         nextZ = minZ;
-        platX = minX - 1;
-        platZ = minZ - 1;
+        platform.resetCursor();
     }
 
     /**
@@ -165,8 +161,7 @@ public class Quarry extends BukkitRunnable
             p.sendMessage(Messages.getQuarryRestarted(centreChestLocation));
             alerted = false;
         }
-        resetPlatformCursor();
-        platformDone = false; // Force it to recreate the platform with the new color glass
+        platform.restart(); // recreate the platform with the new colours
     }
 
     public boolean isOwner(Player p)
@@ -182,48 +177,17 @@ public class Quarry extends BukkitRunnable
 
     public void movePlatformCursor()
     {
-        if (platformDone)
-            return;
-        platX++;
-        if (platX > maxX + 1)
-        {
-            if (platZ < maxZ + 1)
-            {
-                platX = minX - 1;
-                platZ++;
-            }
-            else
-            {
-                platX = maxX + 1;
-                platformDone = true;
-            }
-        }
+        platform.moveCursor();
     }
 
     public void movePlatformBreaker()
     {
-        if (clearedPlatform)
-            return;
-        platX++;
-        if (platX > maxX + 1)
-        {
-            if (platZ < maxZ + 1)
-            {
-                platX = minX - 1;
-                platZ++;
-            }
-            else
-            {
-                platX = maxX + 1;
-                clearedPlatform = true;
-            }
-        }
+        platform.moveBreaker();
     }
 
     public void resetPlatformCursor()
     {
-        platX = minX - 1;
-        platZ = minZ - 1;
+        platform.resetCursor();
     }
 
     public void doWGProtection()
@@ -251,70 +215,7 @@ public class Quarry extends BukkitRunnable
 
     public void buildPlatform()
     {
-        if (platformDone)
-            return;
-        Block currentBlock;
-        for (int i = 0; i < maxX - minX + 1; i++)
-        {
-            // Do borders and centres
-            if (platZ == minZ - 1 || platZ == maxZ + 1 || platX == minX - 1 || platX == maxX + 1
-                    || (platZ >= centreChestLocation.getBlockZ() - 3 && platZ <= centreChestLocation.getBlockZ() + 3)
-                    || (platX >= centreChestLocation.getBlockX() - 3 && platX <= centreChestLocation.getBlockX() + 3))
-            {
-                currentBlock = world.getBlockAt(platX, centreChestLocation.getBlockY() - 1, platZ);
-                if (platZ == minZ - 1 || platZ == maxZ + 1 || platX == minX - 1 || platX == maxX + 1)
-                {
-                    if (classicMode)
-                        currentBlock.setType(Material.BLACK_STAINED_GLASS);
-                    else
-                        currentBlock.setType(Material.WHITE_STAINED_GLASS);
-                }
-
-                else
-                {
-                    if (classicMode)
-                    {
-                        if (this.isPaused())
-                        {
-                            currentBlock.setType(Material.RED_STAINED_GLASS);
-                        }
-                        else
-                        {
-                            currentBlock.setType(Material.GREEN_STAINED_GLASS);
-                        }
-                    }
-                    else
-                    {
-                        if (this.isPaused())
-                        {
-                            currentBlock.setType(Material.MAGENTA_STAINED_GLASS);
-
-                        }
-                        else
-                        {
-                            currentBlock.setType(Material.PURPLE_STAINED_GLASS);
-                        }
-                        world.spawnParticle(Particle.DRAGON_BREATH, currentBlock.getLocation(), 1, 1.0f);
-                    }
-
-                }
-
-            }
-            else
-            {
-                currentBlock = world.getBlockAt(platX, centreChestLocation.getBlockY() - 1, platZ);
-                if (classicMode)
-                    currentBlock.setType(Material.CYAN_STAINED_GLASS);
-                else
-                    currentBlock.setType(Material.BLACK_STAINED_GLASS);
-            }
-            if (classicMode)
-                world.playSound(currentBlock.getLocation(), Sound.BLOCK_GLASS_PLACE, 1f, 1f);
-            else
-                world.playSound(currentBlock.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1f);
-            movePlatformCursor();
-        }
-
+        platform.build(classicMode, isPaused());
     }
 
     public boolean ptIntersects(World w, int x, int z)
@@ -346,22 +247,7 @@ public class Quarry extends BukkitRunnable
 
     public void clearPlatform()
     {
-        for (int i = 0; i < maxX - minX + 1; i++)
-        {
-            Block currentBlock = world.getBlockAt(platX, centreChestLocation.getBlockY() - 1, platZ);
-            if (currentBlock.getType().equals(Material.BLACK_STAINED_GLASS)
-                    || currentBlock.getType().equals(Material.GREEN_STAINED_GLASS)
-                    || currentBlock.getType().equals(Material.RED_STAINED_GLASS)
-                    || currentBlock.getType().equals(Material.CYAN_STAINED_GLASS)
-                    || currentBlock.getType().equals(Material.PURPLE_STAINED_GLASS)
-                    || currentBlock.getType().equals(Material.MAGENTA_STAINED_GLASS)
-                    || currentBlock.getType().equals(Material.WHITE_STAINED_GLASS))
-            {
-                world.playSound(currentBlock.getLocation(), Sound.BLOCK_GLASS_BREAK, 1f, 1f);
-                currentBlock.setType(Material.DIRT);
-            }
-            movePlatformBreaker();
-        }
+        platform.clear();
     }
 
     public void calculateUpgrades()
@@ -453,8 +339,7 @@ public class Quarry extends BukkitRunnable
         alerted = false;
         classicMode = !classicMode;
         resetMiningCursor();
-        resetPlatformCursor();
-        platformDone = false;
+        platform.restart(); // recreate the platform with the new colours
         return Messages.getMiningModeToggled(classicMode);
     }
 
@@ -802,8 +687,7 @@ public class Quarry extends BukkitRunnable
                         alerted = true;
                         tellOwner(Messages.getNoSpace(centreChestLocation));
                     }
-                    resetPlatformCursor();
-                    platformDone = false;
+                    platform.restart(); // recreate the platform with the new colours
                 }
             }
             else
@@ -814,8 +698,7 @@ public class Quarry extends BukkitRunnable
                     alerted = true;
                     tellOwner(Messages.getNoFuel(centreChestLocation));
                 }
-                resetPlatformCursor();
-                platformDone = false;
+                platform.restart(); // recreate the platform with the new colours
             }
 
         }
@@ -872,8 +755,7 @@ public class Quarry extends BukkitRunnable
                         alerted = true;
                         tellOwner(Messages.getNoSpace(centreChestLocation));
                     }
-                    resetPlatformCursor();
-                    platformDone = false;
+                    platform.restart(); // recreate the platform with the new colours
                 }
             }
             else
@@ -884,8 +766,7 @@ public class Quarry extends BukkitRunnable
                     alerted = true;
                     tellOwner(Messages.getNoFuel(centreChestLocation));
                 }
-                resetPlatformCursor();
-                platformDone = false;
+                platform.restart(); // recreate the platform with the new colours
             }
         }
 
@@ -926,9 +807,9 @@ public class Quarry extends BukkitRunnable
             markedForDeletion = true;
         }
 
-        if (!markedForDeletion && !platformDone /* && nextY < centreChestLocation.getBlockY()-1 */)
+        if (!markedForDeletion && !platform.isBuilt() /* && nextY < centreChestLocation.getBlockY()-1 */)
             buildPlatform();
-        if (markedForDeletion && !clearedPlatform)
+        if (markedForDeletion && !platform.isCleared())
             clearPlatform();
 
         if (counter % 10 == 0)
@@ -1181,42 +1062,42 @@ public class Quarry extends BukkitRunnable
 
     public boolean isPlatformDone()
     {
-        return platformDone;
+        return platform.isBuilt();
     }
 
     public void setPlatformDone(boolean platformDone)
     {
-        this.platformDone = platformDone;
+        platform.setBuilt(platformDone);
     }
 
     public boolean isClearedPlatform()
     {
-        return clearedPlatform;
+        return platform.isCleared();
     }
 
     public void setClearedPlatform(boolean clearedPlatform)
     {
-        this.clearedPlatform = clearedPlatform;
+        platform.setCleared(clearedPlatform);
     }
 
     public int getPlatX()
     {
-        return platX;
+        return platform.getX();
     }
 
     public void setPlatX(int platX)
     {
-        this.platX = platX;
+        platform.setX(platX);
     }
 
     public int getPlatZ()
     {
-        return platZ;
+        return platform.getZ();
     }
 
     public void setPlatZ(int platZ)
     {
-        this.platZ = platZ;
+        platform.setZ(platZ);
     }
 
     public float getEnergyMod()
