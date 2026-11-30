@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- A quarry now reads its upgrades before its first mining cycle. Before, the first block mined after the quarry started (when it was created, and after every server restart) was mined without Silk Touch, Fortune, the gold discount or the diamond upgrade, because the upgrades were read at the end of the tick (#104).
 - Switching a quarry to ender mode after classic mode had sealed water no longer charges 50 times the fuel for the glass it left behind, or drops that glass with Silk Touch. Ender mode now clears the quarry's own sealing glass for free, as classic mode does (#89).
 - A quarry now keeps only the chunks that hold one of its storage chests loaded, and gives them back when the quarry is removed. Before, it loaded every chunk it looked in, even where there was no chest, and never let them go until the server restarted (#96).
 - White and yellow shulker boxes now work as block filters. They were the only two of the 17 that were not recognised (#96).
