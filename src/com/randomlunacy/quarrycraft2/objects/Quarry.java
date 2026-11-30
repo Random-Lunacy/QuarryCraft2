@@ -11,6 +11,7 @@ import com.randomlunacy.quarrycraft2.quarry.QuarryAccess;
 import com.randomlunacy.quarrycraft2.quarry.QuarryBounds;
 import com.randomlunacy.quarrycraft2.quarry.QuarryFuelStore;
 import com.randomlunacy.quarrycraft2.quarry.QuarryLayout;
+import com.randomlunacy.quarrycraft2.quarry.QuarryMiner;
 import com.randomlunacy.quarrycraft2.quarry.QuarryOutput;
 import com.randomlunacy.quarrycraft2.quarry.QuarryPlatform;
 import com.randomlunacy.quarrycraft2.quarry.QuarryProtection;
@@ -18,7 +19,6 @@ import com.randomlunacy.quarrycraft2.quarry.QuarryUpgrades;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
@@ -56,16 +56,13 @@ public class Quarry extends BukkitRunnable
     private final QuarryPlatform platform;
     private final MiningCursor cursor;
     private final FluidSealer sealer;
+    private final QuarryMiner miner;
 
     float energyMod = 1.0f;
 
 
     private final QuarryOutput output;
 
-    // TODO: Make ignored materials configurable
-    static Material[] ignored =
-    {Material.BEDROCK, Material.AIR, Material.WATER, Material.LAVA, Material.SHORT_GRASS, Material.GRASS_BLOCK, Material.DIRT_PATH,
-            Material.STONE, Material.COBBLESTONE, Material.DIRT, Material.COARSE_DIRT};
 
     // TODO: Add command to let other players use quarry
 
@@ -80,6 +77,20 @@ public class Quarry extends BukkitRunnable
         cursor = new MiningCursor(this::bounds, centreChestLocation.getBlockY(), world.getMinHeight());
         sealer = new FluidSealer(this::bounds, () -> QuarryCraft2.getInstance().getMainConfig().getUnderwaterPlants(),
                 this::harvestPlant);
+        miner = new QuarryMiner(world, cursor, sealer, output, new QuarryMiner.FuelSource()
+        {
+            @Override
+            public boolean hasFuel(float energy)
+            {
+                return Quarry.this.hasFuel(energy);
+            }
+
+            @Override
+            public void consumeFuel(float energy)
+            {
+                Quarry.this.consumeFuel(energy);
+            }
+        });
         setBounds();
         if (getArea() > QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth()
                 * QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength())
@@ -449,36 +460,9 @@ public class Quarry extends BukkitRunnable
         cursor.advance();
     }
 
-    public boolean isIgnored(Material mat)
-    {
-        for (int i = 0; i < ignored.length; i++)
-        {
-            if (ignored[i].equals(mat))
-                return true;
-        }
-        return false;
-    }
-
     public Block findNextBlock()
     {
-        Block currentBlock = world.getBlockAt(cursor.getX(), cursor.getY(), cursor.getZ());
-        if (classicMode)
-        {
-            return currentBlock;
-        }
-
-        // Otherwise using ender mining. Glass left behind by classic mode is cleared for free, as it is there, and so counts
-        // as air and is skipped.
-        sealer.clearPlacedGlass(currentBlock);
-        while (isIgnored(currentBlock.getType()))
-        {
-            moveMiningCursor();
-            currentBlock = world.getBlockAt(cursor.getX(), cursor.getY(), cursor.getZ());
-            sealer.clearPlacedGlass(currentBlock);
-            if (cursor.isAtLastCell())
-                break;
-        }
-        return currentBlock;
+        return miner.findNextBlock(classicMode);
     }
 
     /**
@@ -503,36 +487,10 @@ public class Quarry extends BukkitRunnable
     {
         if (markedForDeletion)
             return;
-        Block blockToMine = findNextBlock();
 
-        if (classicMode)
+        switch (miner.step(classicMode, energyMod, enderReplaceDirt))
         {
-            sealer.seal(Material.WATER, blockToMine);
-            sealer.seal(Material.LAVA, blockToMine);
-            // Ignore air, water, lava, or bedrock
-            blockToMine = findNextBlock(); // Re-get the block in case of fluid handling
-            sealer.clearPlacedGlass(blockToMine); // Glass we placed is cleared for free; read the material only afterwards
-            Material thisMaterial = blockToMine.getType();
-            while (thisMaterial.equals(Material.AIR) || thisMaterial.equals(Material.WATER)
-                    || thisMaterial.equals(Material.LAVA) || thisMaterial.equals(Material.BEDROCK))
-            {
-                moveMiningCursor();
-                blockToMine = findNextBlock();
-
-                sealer.seal(Material.WATER, blockToMine);
-                sealer.seal(Material.LAVA, blockToMine);
-                blockToMine = findNextBlock(); // Re-get the block in case of fluid handling
-
-                // Glass we placed while sealing fluid is cleared for free; read the material only afterwards.
-                sealer.clearPlacedGlass(blockToMine);
-
-                thisMaterial = blockToMine.getType();
-                if (cursor.isAtLastCell())
-                    break;
-            }
-
-            if (thisMaterial.equals(Material.AIR) || thisMaterial.equals(Material.WATER) || thisMaterial.equals(Material.LAVA)
-                    || thisMaterial.equals(Material.BEDROCK))
+            case FINISHED ->
             {
                 if (cursor.isAtLastCell() && !alerted)
                 {
@@ -540,120 +498,26 @@ public class Quarry extends BukkitRunnable
                     cursor.setFinished(true);
                     tellOwner(Messages.getFinished(centreChestLocation));
                 }
-
-                return;
             }
-
-            float energyToUse = thisMaterial.getHardness() * energyMod;
-            if (hasFuel(energyToUse))
+            case MINED ->
             {
-                if (addMined(blockToMine))
+                if (alerted)
                 {
-                    consumeFuel(energyToUse);
-                    if (thisMaterial.equals(Material.DIRT) || thisMaterial.equals(Material.SHORT_GRASS)
-                            || thisMaterial.equals(Material.GRASS_BLOCK))
-                        world.playSound(blockToMine.getLocation(), Sound.BLOCK_GRASS_BREAK, 1.0f, 1.0f);
-                    else if (thisMaterial.equals(Material.GRAVEL))
-                        world.playSound(blockToMine.getLocation(), Sound.BLOCK_GRAVEL_BREAK, 1.0f, 1.0f);
-                    else
-                        world.playSound(blockToMine.getLocation(), Sound.BLOCK_STONE_BREAK, 1.0f, 1.0f);
-                    blockToMine.setType(Material.AIR);
-                    if (alerted)
-                    {
-                        alerted = false;
-                        tellOwner(Messages.getQuarryRestarted(centreChestLocation));
-                    }
-                }
-                else
-                {
-                    consumeFuel(energyToUse);
-                    if (thisMaterial.equals(Material.DIRT) || thisMaterial.equals(Material.SHORT_GRASS)
-                            || thisMaterial.equals(Material.GRASS_BLOCK))
-                        world.playSound(blockToMine.getLocation(), Sound.BLOCK_GRASS_BREAK, 1.0f, 1.0f);
-                    else if (thisMaterial.equals(Material.GRAVEL))
-                        world.playSound(blockToMine.getLocation(), Sound.BLOCK_GRAVEL_BREAK, 1.0f, 1.0f);
-                    else
-                        world.playSound(blockToMine.getLocation(), Sound.BLOCK_STONE_BREAK, 1.0f, 1.0f);
-                    blockToMine.setType(Material.AIR);
-
-                    paused = true;
-                    if (!alerted)
-                    {
-                        alerted = true;
-                        tellOwner(Messages.getNoSpace(centreChestLocation));
-                    }
-                    platform.restart(); // recreate the platform with the new colours
+                    alerted = false;
+                    tellOwner(Messages.getQuarryRestarted(centreChestLocation));
                 }
             }
-            else
+            case NO_SPACE ->
             {
                 paused = true;
                 if (!alerted)
                 {
                     alerted = true;
-                    tellOwner(Messages.getNoFuel(centreChestLocation));
+                    tellOwner(Messages.getNoSpace(centreChestLocation));
                 }
                 platform.restart(); // recreate the platform with the new colours
             }
-
-        }
-
-        else
-        {
-            // Ender mode
-            Material thisMaterial = blockToMine.getType();
-            if (thisMaterial.equals(Material.AIR) || thisMaterial.equals(Material.WATER) || thisMaterial.equals(Material.LAVA)
-                    || thisMaterial.equals(Material.BEDROCK))
-            {
-                if (cursor.isAtLastCell() && !alerted)
-                {
-                    alerted = true;
-                    cursor.setFinished(true);
-                    tellOwner(Messages.getFinished(centreChestLocation));
-                }
-
-                return;
-            }
-
-            // Otherwise it is mineable and quarry isn't finished
-            float energyToUse = thisMaterial.getHardness() * energyMod;
-            energyToUse *= 50.0f;
-            if (hasFuel(energyToUse))
-            {
-                if (addMined(blockToMine))
-                {
-                    consumeFuel(energyToUse);
-                    world.playSound(blockToMine.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
-                    if (enderReplaceDirt && !blockToMine.isPassable())
-                        blockToMine.setType(Material.DIRT);
-                    else
-                        blockToMine.setType(Material.AIR);
-
-                    if (alerted)
-                    {
-                        alerted = false;
-                        tellOwner(Messages.getQuarryRestarted(centreChestLocation));
-                    }
-                }
-                else
-                {
-                    consumeFuel(energyToUse);
-                    world.playSound(blockToMine.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
-                    if (enderReplaceDirt && !blockToMine.isPassable())
-                        blockToMine.setType(Material.DIRT);
-                    else
-                        blockToMine.setType(Material.AIR);
-
-                    paused = true;
-                    if (!alerted)
-                    {
-                        alerted = true;
-                        tellOwner(Messages.getNoSpace(centreChestLocation));
-                    }
-                    platform.restart(); // recreate the platform with the new colours
-                }
-            }
-            else
+            case NO_FUEL ->
             {
                 paused = true;
                 if (!alerted)
@@ -664,10 +528,6 @@ public class Quarry extends BukkitRunnable
                 platform.restart(); // recreate the platform with the new colours
             }
         }
-
-        // Clean up any accidental drops, like dripstone:
-        output.collectDroppedItems(blockToMine.getLocation());
-
     }
 
     @Override
@@ -993,16 +853,6 @@ public class Quarry extends BukkitRunnable
     public void setEnergyMod(float energyMod)
     {
         this.energyMod = energyMod;
-    }
-
-    public static Material[] getIgnored()
-    {
-        return ignored;
-    }
-
-    public static void setIgnored(Material[] ignored)
-    {
-        Quarry.ignored = ignored;
     }
 
 }
