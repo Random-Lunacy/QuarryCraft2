@@ -2,12 +2,12 @@ package com.randomlunacy.quarrycraft2.objects;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 import com.randomlunacy.quarrycraft2.QuarryCraft2;
+import com.randomlunacy.quarrycraft2.quarry.MiningCursor;
 import com.randomlunacy.quarrycraft2.quarry.QuarryAccess;
 import com.randomlunacy.quarrycraft2.quarry.QuarryBounds;
 import com.randomlunacy.quarrycraft2.quarry.QuarryFuelStore;
@@ -26,9 +26,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.Chest;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Waterlogged;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.EntityType;
-import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -42,9 +39,6 @@ public class Quarry extends BukkitRunnable
     int minZ;
     int maxX;
     int maxZ;
-    int nextX;
-    int nextY;
-    int nextZ;
     boolean classicMode = true;
     boolean enderReplaceDirt = false;
     boolean alerted = false;
@@ -55,8 +49,6 @@ public class Quarry extends BukkitRunnable
     int counter = 0;
     String owner;
     boolean paused;
-    boolean finished;
-    int worldBottom = -64;
 
     int emeraldBlocks = 0;
     int diamondBlocks = 0;
@@ -66,6 +58,7 @@ public class Quarry extends BukkitRunnable
     boolean craftStorageBlock = false;
 
     private final QuarryPlatform platform;
+    private final MiningCursor cursor;
 
     float energyMod = 1.0f;
 
@@ -90,6 +83,7 @@ public class Quarry extends BukkitRunnable
         world = centreChest.getWorld();
         output = new QuarryOutput(world, centreChestLocation, this::bounds, this::currentUpgrades);
         platform = new QuarryPlatform(world, centreChestLocation, this::bounds);
+        cursor = new MiningCursor(this::bounds, centreChestLocation.getBlockY(), world.getMinHeight());
         setBounds();
         if (getArea() > QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth()
                 * QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength())
@@ -107,9 +101,7 @@ public class Quarry extends BukkitRunnable
             minZ = cz - zRad;
             maxZ = cz + zRad;
 
-            nextX = minX;
-            nextY = centreChestLocation.getBlockY() - 2;
-            nextZ = minZ;
+            cursor.moveToStart();
         }
         if (QuarryCraft2.getInstance().getMainConfig().isWorldGuardProtectionEnabled())
             doWGProtection();
@@ -118,9 +110,6 @@ public class Quarry extends BukkitRunnable
         platform.setCleared(false);
         platform.resetCursor();
         paused = false;
-        finished = false;
-
-        worldBottom = world.getMinHeight();
     }
 
     public Quarry(Chest centreChest, int minX, int maxX, int minZ, int maxZ, boolean mode, String owner)
@@ -131,9 +120,7 @@ public class Quarry extends BukkitRunnable
         this.maxX = maxX;
         this.minZ = minZ;
         this.maxZ = maxZ;
-        nextX = minX;
-        nextY = centreChestLocation.getBlockY() - 2;
-        nextZ = minZ;
+        cursor.moveToStart();
         platform.resetCursor();
     }
 
@@ -301,22 +288,22 @@ public class Quarry extends BukkitRunnable
 
     public void sendProgress()
     {
-        if (finished)
-            tellOwner(Messages.getQuarryFinishedStatus(nextY));
+        if (cursor.isFinished())
+            tellOwner(Messages.getQuarryFinishedStatus(cursor.getY()));
         else if (!paused)
-            tellOwner(Messages.getQuarryMiningStatus(nextY));
+            tellOwner(Messages.getQuarryMiningStatus(cursor.getY()));
         else
-            tellOwner(Messages.getQuarryPausedStatus(nextY));
+            tellOwner(Messages.getQuarryPausedStatus(cursor.getY()));
     }
 
     public void sendProgress(Player p)
     {
-        if (finished)
-            p.sendMessage(Messages.getQuarryFinishedStatus(nextY));
+        if (cursor.isFinished())
+            p.sendMessage(Messages.getQuarryFinishedStatus(cursor.getY()));
         else if (!paused)
-            p.sendMessage(Messages.getQuarryMiningStatus(nextY));
+            p.sendMessage(Messages.getQuarryMiningStatus(cursor.getY()));
         else
-            p.sendMessage(Messages.getQuarryPausedStatus(nextY));
+            p.sendMessage(Messages.getQuarryPausedStatus(cursor.getY()));
     }
 
     public boolean isSameCentreChest(Chest someCentreChest)
@@ -355,10 +342,7 @@ public class Quarry extends BukkitRunnable
 
     public void resetMiningCursor()
     {
-        nextY = centreChestLocation.getBlockY() - 2;
-        nextX = minX;
-        nextZ = minZ;
-        finished = false;
+        cursor.reset();
     }
 
     public boolean hasFuel(float amount)
@@ -466,40 +450,12 @@ public class Quarry extends BukkitRunnable
         minZ = cz - zRad;
         maxZ = cz + zRad;
 
-        nextX = minX;
-        nextY = centreChestLocation.getBlockY() - 2;
-        nextZ = minZ;
+        cursor.moveToStart();
     }
 
     public void moveMiningCursor()
     {
-        if (nextX == maxX && nextY == worldBottom && nextZ == maxZ)
-        {
-            finished = true;
-            return;
-        }
-        if (nextX == maxX)
-        {
-            // Move to next Z if possible
-            if (nextZ < maxZ)
-            {
-                nextX = minX;
-                nextZ++;
-            }
-            else
-            {
-                // Move to next layer
-                nextX = minX;
-                nextZ = minZ;
-                nextY--;
-            }
-        }
-        else
-        {
-            // Move one in x direction
-            nextX++;
-        }
-
+        cursor.advance();
     }
 
     public boolean isIgnored(Material mat)
@@ -514,7 +470,7 @@ public class Quarry extends BukkitRunnable
 
     public Block findNextBlock()
     {
-        Block currentBlock = world.getBlockAt(nextX, nextY, nextZ);
+        Block currentBlock = world.getBlockAt(cursor.getX(), cursor.getY(), cursor.getZ());
         if (classicMode)
         {
             return currentBlock;
@@ -524,8 +480,8 @@ public class Quarry extends BukkitRunnable
         while (isIgnored(currentBlock.getType()))
         {
             moveMiningCursor();
-            currentBlock = world.getBlockAt(nextX, nextY, nextZ);
-            if (nextX == maxX && nextY == worldBottom && nextZ == maxZ)
+            currentBlock = world.getBlockAt(cursor.getX(), cursor.getY(), cursor.getZ());
+            if (cursor.isAtLastCell())
                 break;
         }
         return currentBlock;
@@ -636,17 +592,17 @@ public class Quarry extends BukkitRunnable
                 clearPlacedGlass(blockToMine);
 
                 thisMaterial = blockToMine.getType();
-                if (nextX == maxX && nextY == worldBottom && nextZ == maxZ)
+                if (cursor.isAtLastCell())
                     break;
             }
 
             if (thisMaterial.equals(Material.AIR) || thisMaterial.equals(Material.WATER) || thisMaterial.equals(Material.LAVA)
                     || thisMaterial.equals(Material.BEDROCK))
             {
-                if (nextX == maxX && nextY == worldBottom && nextZ == maxZ && !alerted)
+                if (cursor.isAtLastCell() && !alerted)
                 {
                     alerted = true;
-                    finished = true;
+                    cursor.setFinished(true);
                     tellOwner(Messages.getFinished(centreChestLocation));
                 }
 
@@ -714,10 +670,10 @@ public class Quarry extends BukkitRunnable
             if (thisMaterial.equals(Material.AIR) || thisMaterial.equals(Material.WATER) || thisMaterial.equals(Material.LAVA)
                     || thisMaterial.equals(Material.BEDROCK))
             {
-                if (nextX == maxX && nextY == worldBottom && nextZ == maxZ && !alerted)
+                if (cursor.isAtLastCell() && !alerted)
                 {
                     alerted = true;
-                    finished = true;
+                    cursor.setFinished(true);
                     tellOwner(Messages.getFinished(centreChestLocation));
                 }
 
@@ -775,18 +731,7 @@ public class Quarry extends BukkitRunnable
         }
 
         // Clean up any accidental drops, like dripstone:
-        Collection<Entity> entities = world.getNearbyEntities(blockToMine.getLocation(), 3, 30, 3);
-        if (!entities.isEmpty())
-        {
-            for (Entity entity : entities)
-            {
-                if (entity.getType() == EntityType.ITEM && entity instanceof Item dropped)
-                {
-                    output.queue(dropped.getItemStack());
-                    entity.remove();
-                }
-            }
-        }
+        output.collectDroppedItems(blockToMine.getLocation());
 
     }
 
@@ -896,32 +841,32 @@ public class Quarry extends BukkitRunnable
 
     public int getNextX()
     {
-        return nextX;
+        return cursor.getX();
     }
 
     public void setNextX(int nextX)
     {
-        this.nextX = nextX;
+        cursor.setX(nextX);
     }
 
     public int getNextY()
     {
-        return nextY;
+        return cursor.getY();
     }
 
     public void setNextY(int nextY)
     {
-        this.nextY = nextY;
+        cursor.setY(nextY);
     }
 
     public int getNextZ()
     {
-        return nextZ;
+        return cursor.getZ();
     }
 
     public void setNextZ(int nextZ)
     {
-        this.nextZ = nextZ;
+        cursor.setZ(nextZ);
     }
 
     public boolean isClassicMode()
@@ -1026,12 +971,12 @@ public class Quarry extends BukkitRunnable
 
     public boolean isFinished()
     {
-        return finished;
+        return cursor.isFinished();
     }
 
     public void setFinished(boolean finished)
     {
-        this.finished = finished;
+        cursor.setFinished(finished);
     }
 
     public int getEmeraldBlocks()
