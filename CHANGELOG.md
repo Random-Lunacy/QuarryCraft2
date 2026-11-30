@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- The crafting-table upgrade (crafting storage blocks) no longer duplicates items. When fewer than 9 items arrived on top of a stack in the chest and the total was more than 9, the arriving items were stored again after the block was crafted (#95).
 - Classic-mode quarries no longer stall on water that refills cleared blocks (#29), and no longer charge fuel for the glass they place while sealing it.
 - Pistons were blocked everywhere except inside the zone shared by all quarries (so, with several quarries, everywhere). They are now blocked only within 15 blocks of a quarry.
 - `/qc2reload` reloaded Bukkit's default config instead of the plugin's own settings, so edits to `config.yml` only took effect after a server restart. It now reloads them.

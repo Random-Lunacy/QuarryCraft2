@@ -19,9 +19,9 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
@@ -475,7 +475,6 @@ class QuarryOutputTest
     }
 
     @Test
-    @Disabled("#95: fewer than 9 arriving items on top of a chest stack are counted twice (11 ingots in, 17 worth out)")
     void craftingConservesItems()
     {
         QuarryOutput c = crafting();
@@ -485,6 +484,36 @@ class QuarryOutputTest
         c.queue(item(Material.IRON_INGOT, 6));
         assertTrue(c.storeQueued());
         assertEquals(11, count(chest, Material.IRON_INGOT) + 9 * count(chest, Material.IRON_BLOCK));
+    }
+
+    /** Ingots already in the chest, ingots arriving: whatever the sizes, nothing is created or lost. */
+    @ParameterizedTest
+    @CsvSource({"1,1", "1,8", "5,3", "5,4", "5,6", "8,1", "8,2", "8,8", "8,9", "3,12", "4,5", "20,20", "55,30", "63,8", "63,63",
+            "7,2", "2,7"})
+    void craftingNeverCreatesOrLosesItems(int inChest, int arriving)
+    {
+        QuarryOutput c = crafting();
+        barsEast(1);
+        Inventory chest = chestAt(2, CY + 1, 0);
+        chest.setItem(0, item(Material.IRON_INGOT, inChest));
+        c.queue(item(Material.IRON_INGOT, arriving));
+        assertTrue(c.storeQueued());
+        assertEquals(inChest + arriving, count(chest, Material.IRON_INGOT) + 9 * count(chest, Material.IRON_BLOCK));
+        assertTrue(count(chest, Material.IRON_INGOT) < 9 + 64, "everything that could be crafted was");
+    }
+
+    @Test
+    void fewerThanNineArrivingOnTopOfAStackCraftsOnceAndKeepsTheRest()
+    {
+        QuarryOutput c = crafting();
+        barsEast(1);
+        Inventory chest = chestAt(2, CY + 1, 0);
+        chest.setItem(0, item(Material.IRON_INGOT, 5));
+        c.queue(item(Material.IRON_INGOT, 6));
+        assertTrue(c.storeQueued());
+        assertEquals(2, count(chest, Material.IRON_INGOT));
+        assertEquals(1, count(chest, Material.IRON_BLOCK));
+        assertEquals(0, c.queued());
     }
 
     @Test
