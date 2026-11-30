@@ -103,10 +103,36 @@ class QuarryOutputTest
     @EnumSource(value = Material.class, names = {"SHULKER_BOX", "BLACK_SHULKER_BOX", "BLUE_SHULKER_BOX", "BROWN_SHULKER_BOX",
             "CYAN_SHULKER_BOX", "GRAY_SHULKER_BOX", "GREEN_SHULKER_BOX", "LIGHT_BLUE_SHULKER_BOX", "LIGHT_GRAY_SHULKER_BOX",
             "LIME_SHULKER_BOX", "MAGENTA_SHULKER_BOX", "ORANGE_SHULKER_BOX", "PINK_SHULKER_BOX", "PURPLE_SHULKER_BOX",
-            "RED_SHULKER_BOX"})
+            "RED_SHULKER_BOX", "WHITE_SHULKER_BOX", "YELLOW_SHULKER_BOX"})
     void shulkerBoxesAreRecognised(Material box)
     {
         assertTrue(QuarryOutput.isShulkerBox(box));
+    }
+
+    @Test
+    void everyShulkerBoxMaterialIsRecognised()
+    {
+        int found = 0;
+        for (Material m : Material.values())
+        {
+            if (!m.isLegacy() && m.name().endsWith("SHULKER_BOX"))
+            {
+                assertTrue(QuarryOutput.isShulkerBox(m), m.name());
+                found++;
+            }
+        }
+        assertEquals(17, found, "the undyed box and 16 colours");
+    }
+
+    @Test
+    void aWhiteOrYellowShulkerBoxFiltersLikeAnyOther()
+    {
+        for (Material box : new Material[] {Material.WHITE_SHULKER_BOX, Material.YELLOW_SHULKER_BOX})
+        {
+            shulkerAt(-1, CY + 1, -1, box).addItem(item(Material.GRAVEL, 1));
+            assertTrue(out.isFiltered(Material.GRAVEL), box.name());
+            world.getBlockAt(-1, CY + 1, -1).setType(Material.AIR);
+        }
     }
 
     @Test

@@ -39,12 +39,12 @@ public final class QuarryOutput
     /** Items wait in a queue of this size; adding to a full queue throws. */
     public static final int QUEUE_CAPACITY = 30;
 
-    /** The shulker boxes the block filter recognises (white and yellow are not among them). */
+    /** The shulker boxes the block filter recognises: the undyed box and all 16 colours. */
     private static final Set<Material> SHULKER_BOXES = EnumSet.of(Material.SHULKER_BOX, Material.BLACK_SHULKER_BOX,
             Material.BLUE_SHULKER_BOX, Material.BROWN_SHULKER_BOX, Material.CYAN_SHULKER_BOX, Material.GRAY_SHULKER_BOX,
             Material.GREEN_SHULKER_BOX, Material.LIGHT_BLUE_SHULKER_BOX, Material.LIGHT_GRAY_SHULKER_BOX,
             Material.LIME_SHULKER_BOX, Material.MAGENTA_SHULKER_BOX, Material.ORANGE_SHULKER_BOX, Material.PINK_SHULKER_BOX,
-            Material.PURPLE_SHULKER_BOX, Material.RED_SHULKER_BOX);
+            Material.PURPLE_SHULKER_BOX, Material.RED_SHULKER_BOX, Material.WHITE_SHULKER_BOX, Material.YELLOW_SHULKER_BOX);
 
     private final World world;
     private final Location centre;
