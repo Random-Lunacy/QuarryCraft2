@@ -12,6 +12,7 @@
   </properties>
   <build>
     <sourceDirectory>src</sourceDirectory>
+    <testSourceDirectory>test</testSourceDirectory>
     <resources>
         <!-- Only plugin.yml is filtered, so the version lives in one place (this pom). -->
         <resource>
@@ -53,6 +54,10 @@
             <url>https://repo.codemc.org/repository/maven-public/</url>
             <layout>default</layout>
         </repository>
+        <repository>
+            <id>papermc</id>
+            <url>https://repo.papermc.io/repository/maven-public/</url>
+        </repository>
 		<repository>
 			<id>sk89q-repo</id>
 			<url>https://maven.enginehub.org/repo/</url>
@@ -60,6 +65,14 @@
     </repositories>
 
     <dependencies>
+        <!-- Tests only. Must be listed before spigot-api so Paper's classes win on the test classpath (MockBukkit needs them). -->
+        <dependency>
+            <groupId>io.papermc.paper</groupId>
+            <artifactId>paper-api</artifactId>
+            <!-- The build named in MockBukkit's manifest (Paper-Version). A different build fails with a registry data mismatch. -->
+            <version>26.3.build.200-stable</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.spigotmc</groupId>
             <artifactId>spigot-api</artifactId>
@@ -84,5 +97,17 @@
 			<version>7.0.21</version>
 			<scope>provided</scope>
 		</dependency>		
+        <dependency>
+            <groupId>org.mockbukkit.mockbukkit</groupId>
+            <artifactId>mockbukkit-v26.3</artifactId>
+            <version>4.130.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>6.1.3</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>
