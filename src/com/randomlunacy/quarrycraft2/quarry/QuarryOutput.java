@@ -312,9 +312,11 @@ public final class QuarryOutput
                                 toGoInChests.add(storageBlock.clone());
                                 return null;
                             }
+                            // The arriving items are merged into the chest stack (9 of the total become the block),
+                            // so there is nothing left to place.
                             chestInv.getItem(i).setAmount(chestInv.getItem(i).getAmount() + items.getAmount() - 9);
                             toGoInChests.add(storageBlock.clone());
-                            continue;
+                            return null;
                         }
                         else
                         {
