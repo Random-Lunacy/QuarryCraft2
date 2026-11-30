@@ -2,11 +2,10 @@ package com.randomlunacy.quarrycraft2.objects;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import com.randomlunacy.quarrycraft2.QuarryCraft2;
+import com.randomlunacy.quarrycraft2.quarry.FluidSealer;
 import com.randomlunacy.quarrycraft2.quarry.MiningCursor;
 import com.randomlunacy.quarrycraft2.quarry.QuarryAccess;
 import com.randomlunacy.quarrycraft2.quarry.QuarryBounds;
@@ -22,10 +21,7 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
 import org.bukkit.block.Chest;
-import org.bukkit.block.data.Levelled;
-import org.bukkit.block.data.Waterlogged;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -59,12 +55,10 @@ public class Quarry extends BukkitRunnable
 
     private final QuarryPlatform platform;
     private final MiningCursor cursor;
+    private final FluidSealer sealer;
 
     float energyMod = 1.0f;
 
-    // Glass this quarry placed inside its own footprint to stop fluid refilling cleared blocks.
-    // Cleared for free when the mining cursor reaches it. In memory only.
-    private final Set<Block> placedGlass = new HashSet<>();
 
     private final QuarryOutput output;
 
@@ -84,6 +78,8 @@ public class Quarry extends BukkitRunnable
         output = new QuarryOutput(world, centreChestLocation, this::bounds, this::currentUpgrades);
         platform = new QuarryPlatform(world, centreChestLocation, this::bounds);
         cursor = new MiningCursor(this::bounds, centreChestLocation.getBlockY(), world.getMinHeight());
+        sealer = new FluidSealer(this::bounds, () -> QuarryCraft2.getInstance().getMainConfig().getUnderwaterPlants(),
+                this::harvestPlant);
         setBounds();
         if (getArea() > QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth()
                 * QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength())
@@ -208,11 +204,6 @@ public class Quarry extends BukkitRunnable
     public boolean ptIntersects(World w, int x, int z)
     {
         return w.getName().equals(world.getName()) && bounds().containsWithBorder(x, z);
-    }
-
-    private boolean ptOutside(Location location)
-    {
-        return !bounds().contains(location.getBlockX(), location.getBlockZ());
     }
 
     private QuarryBounds bounds()
@@ -476,11 +467,14 @@ public class Quarry extends BukkitRunnable
             return currentBlock;
         }
 
-        // Otherwise using ender mining
+        // Otherwise using ender mining. Glass left behind by classic mode is cleared for free, as it is there, and so counts
+        // as air and is skipped.
+        sealer.clearPlacedGlass(currentBlock);
         while (isIgnored(currentBlock.getType()))
         {
             moveMiningCursor();
             currentBlock = world.getBlockAt(cursor.getX(), cursor.getY(), cursor.getZ());
+            sealer.clearPlacedGlass(currentBlock);
             if (cursor.isAtLastCell())
                 break;
         }
@@ -488,80 +482,21 @@ public class Quarry extends BukkitRunnable
     }
 
     /**
-     * Seals fluid next to the cell the cursor is on, before that cell becomes air, so that fluid cannot flow back into it.
-     * Neighbours outside the footprint become permanent glass border. Neighbours inside become glass that is recorded in
-     * {@link #placedGlass} and cleared for free when the cursor reaches them.
+     * Collects the drops of a plant or waterlogged block inside the footprint before it is sealed, at the same fuel cost as
+     * mining it on land. If the quarry cannot pay, the block is left alone: it is mined normally (and the quarry pauses for
+     * fuel) when the cursor reaches it. The drops are skipped if the output queue is nearly full, so a stuck queue can never
+     * overflow here.
      */
-    private void handleFluid(Material fluid, Block blockToMine)
+    private boolean harvestPlant(Block plant)
     {
-        Material thisMaterial = blockToMine.getType();
-        List<Material> underwaterPlants = QuarryCraft2.getInstance().getMainConfig().getUnderwaterPlants();
-
-        Material replacement = Material.GLASS;
-        Set<BlockFace> faces = Set.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST, BlockFace.UP);
-
-        for (BlockFace blockFace : faces)
-        {
-            Block checkBlock = blockToMine.getRelative(blockFace);
-
-            boolean isFluid = checkBlock.getType().equals(fluid);
-            // Passable waterlogged blocks (no hit-box) and underwater plants that do not report as Waterlogged (the list of
-            // types is defined in config) hold water that would flow into the cleared cell.
-            boolean holdsWater = (checkBlock.getBlockData() instanceof Waterlogged block && block.isWaterlogged()
-                    && checkBlock.isPassable()) || underwaterPlants.contains(checkBlock.getType());
-
-            boolean inside = !ptOutside(checkBlock.getLocation());
-            // Only fluid *sources* can create a new source in the cleared cell, so inside the footprint flowing fluid is left
-            // alone. Sealing it would leave stray glass behind cells the cursor has already passed. Outside the footprint
-            // everything is sealed, as it has to hold back all of the fluid around the quarry.
-            boolean isSealableFluid = isFluid
-                    && (!inside || (checkBlock.getBlockData() instanceof Levelled level && level.getLevel() == 0));
-
-            if (isSealableFluid || holdsWater)
-            {
-                // Inside the footprint these blocks would be mined anyway, so collect their drops before sealing them,
-                // at the same fuel cost as mining them on land. If the quarry cannot pay, leave the block alone: it is mined
-                // normally (and the quarry pauses for fuel) when the cursor reaches it. The drops are skipped if the output
-                // queue is nearly full, so a stuck queue can never overflow here.
-                if (inside && holdsWater && !isFluid && output.queued() < 20)
-                {
-                    float energyToUse = checkBlock.getType().getHardness() * energyMod;
-                    if (!hasFuel(energyToUse))
-                        continue;
-                    consumeFuel(energyToUse);
-                    addMined(checkBlock);
-                }
-                checkBlock.setType(replacement);
-                if (inside)
-                    placedGlass.add(checkBlock);
-            }
-            else if (blockFace != BlockFace.UP && checkBlock.getX() < blockToMine.getX() && checkBlock.getType().equals(fluid)
-                    && checkBlock.getBlockData() instanceof Levelled level && level.getLevel() == 0)
-            {
-                // Kept from the original logic: a source behind the cursor is handled by clearing the current block.
-                blockToMine.setType(Material.AIR);
-            }
-        }
-
-        if (thisMaterial.equals(fluid) && blockToMine.getBlockData() instanceof Levelled level && level.getLevel() == 0)
-        {
-            blockToMine.setType(replacement, false);
-            placedGlass.add(blockToMine);
-        }
-    }
-
-    /**
-     * If this block is glass the quarry placed itself, clears it to air (no fuel, no drop) and returns true.
-     * Glass that is not in the recorded set is ordinary glass and is left alone.
-     */
-    private boolean clearPlacedGlass(Block block)
-    {
-        if (placedGlass.remove(block) && block.getType().equals(Material.GLASS))
-        {
-            block.setType(Material.AIR);
+        if (output.queued() >= 20)
             return true;
-        }
-        return false;
+        float energyToUse = plant.getType().getHardness() * energyMod;
+        if (!hasFuel(energyToUse))
+            return false;
+        consumeFuel(energyToUse);
+        addMined(plant);
+        return true;
     }
 
     public void mineNextBlock()
@@ -572,11 +507,11 @@ public class Quarry extends BukkitRunnable
 
         if (classicMode)
         {
-            handleFluid(Material.WATER, blockToMine);
-            handleFluid(Material.LAVA, blockToMine);
+            sealer.seal(Material.WATER, blockToMine);
+            sealer.seal(Material.LAVA, blockToMine);
             // Ignore air, water, lava, or bedrock
             blockToMine = findNextBlock(); // Re-get the block in case of fluid handling
-            clearPlacedGlass(blockToMine); // Glass we placed is cleared for free; read the material only afterwards
+            sealer.clearPlacedGlass(blockToMine); // Glass we placed is cleared for free; read the material only afterwards
             Material thisMaterial = blockToMine.getType();
             while (thisMaterial.equals(Material.AIR) || thisMaterial.equals(Material.WATER)
                     || thisMaterial.equals(Material.LAVA) || thisMaterial.equals(Material.BEDROCK))
@@ -584,12 +519,12 @@ public class Quarry extends BukkitRunnable
                 moveMiningCursor();
                 blockToMine = findNextBlock();
 
-                handleFluid(Material.WATER, blockToMine);
-                handleFluid(Material.LAVA, blockToMine);
+                sealer.seal(Material.WATER, blockToMine);
+                sealer.seal(Material.LAVA, blockToMine);
                 blockToMine = findNextBlock(); // Re-get the block in case of fluid handling
 
                 // Glass we placed while sealing fluid is cleared for free; read the material only afterwards.
-                clearPlacedGlass(blockToMine);
+                sealer.clearPlacedGlass(blockToMine);
 
                 thisMaterial = blockToMine.getType();
                 if (cursor.isAtLastCell())
