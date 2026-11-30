@@ -3,26 +3,19 @@ package com.randomlunacy.quarrycraft2.objects;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Queue;
 import java.util.Set;
-import java.util.concurrent.ArrayBlockingQueue;
 
 import com.randomlunacy.quarrycraft2.QuarryCraft2;
-import com.randomlunacy.quarrycraft2.handlers.GriefPreventionHandler;
-import com.randomlunacy.quarrycraft2.handlers.WorldGuardHandler;
 import com.randomlunacy.quarrycraft2.quarry.QuarryAccess;
 import com.randomlunacy.quarrycraft2.quarry.QuarryBounds;
 import com.randomlunacy.quarrycraft2.quarry.QuarryFuelStore;
 import com.randomlunacy.quarrycraft2.quarry.QuarryLayout;
+import com.randomlunacy.quarrycraft2.quarry.QuarryOutput;
 import com.randomlunacy.quarrycraft2.quarry.QuarryProtection;
 import com.randomlunacy.quarrycraft2.quarry.QuarryUpgrades;
 
-import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -31,18 +24,13 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Chest;
-import org.bukkit.block.ShulkerBox;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Waterlogged;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Item;
-import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.Recipe;
 import org.bukkit.scheduler.BukkitRunnable;
 
 public class Quarry extends BukkitRunnable
@@ -84,14 +72,11 @@ public class Quarry extends BukkitRunnable
 
     float energyMod = 1.0f;
 
-    HashMap<Chunk, Boolean> chunks = new HashMap<>();
-    EnumMap<Material, ItemStack> compressionMap = new EnumMap<>(Material.class); // TODO: Make compressionMap global/cross
-                                                                                 // quarry
     // Glass this quarry placed inside its own footprint to stop fluid refilling cleared blocks.
     // Cleared for free when the mining cursor reaches it. In memory only.
     private final Set<Block> placedGlass = new HashSet<>();
 
-    Queue<ItemStack> toGoInChests = new ArrayBlockingQueue<>(30); // TODO: Add Persistance of toGoInChests
+    private final QuarryOutput output;
 
     // TODO: Make ignored materials configurable
     static Material[] ignored =
@@ -106,6 +91,7 @@ public class Quarry extends BukkitRunnable
         this.centreChest = centreChest;
         this.centreChestLocation = centreChest.getLocation();
         world = centreChest.getWorld();
+        output = new QuarryOutput(world, centreChestLocation, this::bounds, this::currentUpgrades);
         setBounds();
         if (getArea() > QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth()
                 * QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength())
@@ -346,6 +332,13 @@ public class Quarry extends BukkitRunnable
         return new QuarryBounds(minX, maxX, minZ, maxZ);
     }
 
+    /** The upgrades as currently applied to this quarry. */
+    private QuarryUpgrades currentUpgrades()
+    {
+        return new QuarryUpgrades(emeraldBlocks, diamondBlocks, goldBlocks, enderReplaceDirt, fortuneLevel, silkTouch,
+                craftStorageBlock);
+    }
+
     private QuarryAccess access()
     {
         return new QuarryAccess(world.getName(), bounds(), centreChestLocation.getBlockY());
@@ -502,268 +495,23 @@ public class Quarry extends BukkitRunnable
 
     public boolean isShulkerBox(Material mat)
     {
-        return mat.equals(Material.SHULKER_BOX) || mat.equals(Material.BLACK_SHULKER_BOX)
-                || mat.equals(Material.BLUE_SHULKER_BOX) || mat.equals(Material.BROWN_SHULKER_BOX)
-                || mat.equals(Material.CYAN_SHULKER_BOX) || mat.equals(Material.GRAY_SHULKER_BOX)
-                || mat.equals(Material.GREEN_SHULKER_BOX) || mat.equals(Material.LIGHT_BLUE_SHULKER_BOX)
-                || mat.equals(Material.LIGHT_GRAY_SHULKER_BOX) || mat.equals(Material.LIME_SHULKER_BOX)
-                || mat.equals(Material.MAGENTA_SHULKER_BOX) || mat.equals(Material.ORANGE_SHULKER_BOX)
-                || mat.equals(Material.PINK_SHULKER_BOX) || mat.equals(Material.PURPLE_SHULKER_BOX)
-                || mat.equals(Material.RED_SHULKER_BOX);
+        return QuarryOutput.isShulkerBox(mat);
     }
 
     public boolean isFiltered(Material mat)
     {
-        int cx = centreChestLocation.getBlockX();
-        int cy = centreChestLocation.getBlockY();
-        int cz = centreChestLocation.getBlockZ();
-
-        if (isShulkerBox(world.getBlockAt(cx - 1, cy + 1, cz - 1).getType()))
-        {
-            Inventory chestInv = ((ShulkerBox) world.getBlockAt(cx - 1, cy + 1, cz - 1).getState()).getInventory();
-            if (chestInv.contains(mat))
-                return true;
-        }
-
-        if (isShulkerBox(world.getBlockAt(cx - 1, cy + 1, cz + 1).getType()))
-        {
-            Inventory chestInv = ((ShulkerBox) world.getBlockAt(cx - 1, cy + 1, cz + 1).getState()).getInventory();
-            if (chestInv.contains(mat))
-                return true;
-        }
-
-        if (isShulkerBox(world.getBlockAt(cx + 1, cy + 1, cz - 1).getType()))
-        {
-            Inventory chestInv = ((ShulkerBox) world.getBlockAt(cx + 1, cy + 1, cz - 1).getState()).getInventory();
-            if (chestInv.contains(mat))
-                return true;
-        }
-
-        if (isShulkerBox(world.getBlockAt(cx + 1, cy + 1, cz + 1).getType()))
-        {
-            Inventory chestInv = ((ShulkerBox) world.getBlockAt(cx + 1, cy + 1, cz + 1).getState()).getInventory();
-            if (chestInv.contains(mat))
-                return true;
-        }
-
-        return false;
+        return output.isFiltered(mat);
     }
 
     /**
      * Store the mined block
      * 
-     * @param mat
-     * @return
+     * @param blockToMine the block that was mined
+     * @return true if everything was stored, false if items are still waiting for room
      */
     public boolean addMined(Block blockToMine)
     {
-        if (isFiltered(blockToMine.getType()))
-        {
-            return true;
-        }
-        int cx = centreChestLocation.getBlockX();
-        int cz = centreChestLocation.getBlockZ();
-        int y = centreChestLocation.getBlockY();
-
-
-        ItemStack tool = new ItemStack(Material.DIAMOND_PICKAXE);
-        if (silkTouch)
-        {
-            tool.addEnchantment(Enchantment.SILK_TOUCH, 1);
-        }
-        else
-        {
-            if (fortuneLevel > 0)
-            {
-                tool.addEnchantment(Enchantment.FORTUNE, fortuneLevel);
-            }
-        }
-
-        for (ItemStack item : blockToMine.getDrops(tool))
-        {
-            toGoInChests.add(item);
-        }
-
-        boolean placedItem = true;
-        while (!toGoInChests.isEmpty() && placedItem)
-        {
-            ItemStack item = toGoInChests.remove();
-            ItemStack initialItem = item; // Need a copy to compare with at the end.
-            // Do x = minX to maxX for z=cz
-            for (int x = minX; x <= maxX; x++)
-            {
-                // Check for an iron bar
-                if (world.getBlockAt(x, y, cz).getType().equals(Material.IRON_BARS))
-                {
-                    // Check for chests around bars
-                    item = checkChest(x, y, cz - 1, item);
-                    item = checkChest(x, y, cz + 1, item);
-                    item = checkChest(x, y + 1, cz, item);
-                }
-            }
-
-            if (item == null || item.getAmount() == 0)
-            {
-                continue;
-            }
-
-            // Do z = minZ to maxZ for x=cx
-            for (int z = minZ; z <= maxZ; z++)
-            {
-                // Check for an iron bar
-                if (world.getBlockAt(cx, y, z).getType().equals(Material.IRON_BARS))
-                {
-                    // Check for chests around bars
-                    item = checkChest(cx - 1, y, z, item);
-                    item = checkChest(cx + 1, y, z, item);
-                    item = checkChest(cx, y + 1, z, item);
-                }
-            }
-
-            if (item != null && item.getAmount() != 0)
-            {
-                if (item.equals(initialItem))
-                    placedItem = false;
-                toGoInChests.add(item);
-            }
-        }
-        return toGoInChests.isEmpty();
-    }
-
-    private ItemStack getCompressedStorage(ItemStack item)
-    {
-        compressionMap.computeIfAbsent(item.getType(), k -> {
-            ItemStack recipeStack = item.clone();
-            recipeStack.setAmount(1);
-            ItemStack[] recipeGrid =
-            {recipeStack.clone(), recipeStack.clone(), recipeStack.clone(), recipeStack.clone(), recipeStack.clone(),
-                    recipeStack.clone(), recipeStack.clone(), recipeStack.clone(), recipeStack.clone()};
-            Recipe blockRecipe = Bukkit.getCraftingRecipe(recipeGrid, world);
-
-            if (blockRecipe != null)
-            {
-                return blockRecipe.getResult();
-            }
-            return new ItemStack(Material.AIR);
-        });
-
-        return compressionMap.get(item.getType()).clone();
-    }
-
-    /**
-     * Check the chest and see if we can insert the item
-     * 
-     * @param x coord of chest to check
-     * @param y coord of chest to check
-     * @param z coord of chest to check
-     * @param mat Material to attempt to insert
-     * @return true if insert succeeded, false otherwise
-     */
-    private ItemStack checkChest(int x, int y, int z, ItemStack items)
-    {
-
-        if (items == null || items.getAmount() <= 0)
-            return null;
-
-        Block toCheck = world.getBlockAt(x, y, z);
-
-        // Ensure the chunk is loaded, so that entities are loaded.
-        Chunk chunk = world.getChunkAt(toCheck);
-
-        if (!chunks.containsKey(chunk))
-        {
-            chunks.put(chunk, chunk.addPluginChunkTicket(QuarryCraft2.getInstance()));
-        }
-
-        if (toCheck.getType().equals(Material.CHEST) || toCheck.getType().equals(Material.TRAPPED_CHEST))
-        {
-            ItemStack storageBlock = getCompressedStorage(items);
-            boolean filtered = false;
-            // Look for frames for filtering - Start with UP as the only location to support
-            Collection<Entity> entities = world.getNearbyEntities(toCheck.getRelative(BlockFace.UP).getLocation(), 1, 1, 1);
-            if (!entities.isEmpty())
-            {
-                for (Entity entity : entities)
-                {
-                    if (entity.getLocation().getBlockX() == x && entity.getLocation().getBlockZ() == z
-                            && entity.getLocation().getBlockY() == y + 1)
-                    {
-                        if (entity.getType() == EntityType.ITEM_FRAME)
-                        {
-                            ItemFrame frame = (ItemFrame) entity;
-                            if (!frame.getItem().getType().equals(items.getType())
-                                    && !frame.getItem().getType().equals(storageBlock.getType()))
-                            {
-                                return items;
-                            }
-                            filtered = true;
-                        }
-                        break;
-                    }
-                }
-            }
-
-            Chest chest = (Chest) toCheck.getState();
-            Inventory chestInv = chest.getInventory();
-            for (int i = 0; i < chestInv.getSize(); i++)
-            {
-                if (filtered && chestInv.getItem(i) != null && chestInv.getItem(i).getType().equals(Material.LAVA_BUCKET))
-                {
-                    // Void the item
-                    return null;
-                }
-                if (chestInv.getItem(i) != null && chestInv.getItem(i).getType().equals(items.getType())
-                        && chestInv.getItem(i).getAmount() < chestInv.getItem(i).getType().getMaxStackSize())
-                {
-
-                    // Craft the storage blocks, reducing the items in chest if necessary.
-                    // Put the Storage block on the item queue, so that it will stack in an earlier slot/chest if necessary.
-                    if (craftStorageBlock && !storageBlock.getType().isAir()
-                            && chestInv.getItem(i).getAmount() + items.getAmount() >= 9)
-                    {
-                        if (items.getAmount() < 9)
-                        {
-                            if (chestInv.getItem(i).getAmount() + items.getAmount() == 9)
-                            {
-                                chestInv.setItem(i, null);
-                                toGoInChests.add(storageBlock.clone());
-                                return null;
-                            }
-                            chestInv.getItem(i).setAmount(chestInv.getItem(i).getAmount() + items.getAmount() - 9);
-                            toGoInChests.add(storageBlock.clone());
-                            continue;
-                        }
-                        else
-                        {
-                            items.setAmount(items.getAmount() - 9);
-                            toGoInChests.add(items);
-                            toGoInChests.add(storageBlock.clone());
-                            return null;
-                        }
-                    }
-
-                    int space = items.getType().getMaxStackSize() - chestInv.getItem(i).getAmount();
-                    if (space >= items.getAmount())
-                    {
-                        chestInv.getItem(i).setAmount(chestInv.getItem(i).getAmount() + items.getAmount());
-                        items.setAmount(0);
-                    }
-                    else
-                    {
-                        chestInv.getItem(i).setAmount(chestInv.getItem(i).getAmount() + space);
-                        items.setAmount(items.getAmount() - space);
-                    }
-                }
-                if (chestInv.getItem(i) == null || chestInv.getItem(i).getAmount() == 0)
-                {
-                    chestInv.setItem(i, items.clone());
-                    items.setAmount(0);
-                }
-
-            }
-            return items;
-        }
-        return items;
+        return output.addMined(blockToMine);
     }
 
     public int getXRad()
@@ -930,7 +678,7 @@ public class Quarry extends BukkitRunnable
                 // at the same fuel cost as mining them on land. If the quarry cannot pay, leave the block alone: it is mined
                 // normally (and the quarry pauses for fuel) when the cursor reaches it. The drops are skipped if the output
                 // queue is nearly full, so a stuck queue can never overflow here.
-                if (inside && holdsWater && !isFluid && toGoInChests.size() < 20)
+                if (inside && holdsWater && !isFluid && output.queued() < 20)
                 {
                     float energyToUse = checkBlock.getType().getHardness() * energyMod;
                     if (!hasFuel(energyToUse))
@@ -1149,7 +897,7 @@ public class Quarry extends BukkitRunnable
             {
                 if (entity.getType() == EntityType.ITEM && entity instanceof Item dropped)
                 {
-                    toGoInChests.add(dropped.getItemStack());
+                    output.queue(dropped.getItemStack());
                     entity.remove();
                 }
             }
