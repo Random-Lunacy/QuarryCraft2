@@ -1162,10 +1162,18 @@ public class Quarry extends BukkitRunnable
 
             if (isSealableFluid || holdsWater)
             {
-                // Inside the footprint these blocks would be mined anyway, so collect their drops before sealing them.
-                // Skipped if the output queue is nearly full, so a stuck queue can never overflow here.
+                // Inside the footprint these blocks would be mined anyway, so collect their drops before sealing them,
+                // at the same fuel cost as mining them on land. If the quarry cannot pay, leave the block alone: it is mined
+                // normally (and the quarry pauses for fuel) when the cursor reaches it. The drops are skipped if the output
+                // queue is nearly full, so a stuck queue can never overflow here.
                 if (inside && holdsWater && !isFluid && toGoInChests.size() < 20)
+                {
+                    float energyToUse = checkBlock.getType().getHardness() * energyMod;
+                    if (!hasFuel(energyToUse))
+                        continue;
+                    consumeFuel(energyToUse);
                     addMined(checkBlock);
+                }
                 checkBlock.setType(replacement);
                 if (inside)
                     placedGlass.add(checkBlock);
