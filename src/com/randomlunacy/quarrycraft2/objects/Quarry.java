@@ -15,6 +15,8 @@ import java.util.concurrent.ArrayBlockingQueue;
 import com.randomlunacy.quarrycraft2.QuarryCraft2;
 import com.randomlunacy.quarrycraft2.handlers.GriefPreventionHandler;
 import com.randomlunacy.quarrycraft2.handlers.WorldGuardHandler;
+import com.randomlunacy.quarrycraft2.quarry.QuarryBounds;
+import com.randomlunacy.quarrycraft2.quarry.QuarryLayout;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -108,8 +110,8 @@ public class Quarry extends BukkitRunnable
         if (getArea() > QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth()
                 * QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength())
         {
-            int xRad = (int) ((Math.sqrt(QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth()
-                    * (double) QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength()) - 1) / 2);
+            int xRad = QuarryLayout.cappedRadius(QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth(),
+                    QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength());
             int zRad = xRad;
             // Quarries are always an odd number of blocks wide, so report the size we actually use
             tellOwner(Messages.getQuarryOversized(2 * xRad + 1, 2 * zRad + 1));
@@ -161,20 +163,7 @@ public class Quarry extends BukkitRunnable
      */
     public static boolean isQuarryLayout(Chest centreChest)
     {
-        Location centreLoc = centreChest.getLocation();
-        int cx = centreLoc.getBlockX();
-        int cy = centreLoc.getBlockY();
-        int cz = centreLoc.getBlockZ();
-        World w = centreLoc.getWorld();
-
-        return w.getBlockAt(cx - 1, cy, cz).getType().equals(Material.DIAMOND_BLOCK)
-                && w.getBlockAt(cx + 1, cy, cz).getType().equals(Material.DIAMOND_BLOCK)
-                && w.getBlockAt(cx, cy, cz - 1).getType().equals(Material.DIAMOND_BLOCK)
-                && w.getBlockAt(cx, cy, cz + 1).getType().equals(Material.DIAMOND_BLOCK)
-                && w.getBlockAt(cx - 1, cy, cz - 1).getType().equals(Material.REDSTONE_BLOCK)
-                && w.getBlockAt(cx - 1, cy, cz + 1).getType().equals(Material.REDSTONE_BLOCK)
-                && w.getBlockAt(cx + 1, cy, cz - 1).getType().equals(Material.REDSTONE_BLOCK)
-                && w.getBlockAt(cx + 1, cy, cz + 1).getType().equals(Material.REDSTONE_BLOCK);
+        return QuarryLayout.isQuarryLayout(centreChest);
     }
 
     public void togglePause(Player p)
@@ -364,13 +353,17 @@ public class Quarry extends BukkitRunnable
 
     public boolean ptIntersects(World w, int x, int z)
     {
-        return w.getName().equals(world.getName()) && x >= minX - 1 && x <= maxX + 1 && z >= minZ - 1 && z <= maxZ + 1;
+        return w.getName().equals(world.getName()) && bounds().containsWithBorder(x, z);
     }
 
     private boolean ptOutside(Location location)
     {
-        return !(location.getBlockX() >= minX && location.getBlockX() <= maxX && location.getBlockZ() >= minZ
-                && location.getBlockZ() <= maxZ);
+        return !bounds().contains(location.getBlockX(), location.getBlockZ());
+    }
+
+    private QuarryBounds bounds()
+    {
+        return new QuarryBounds(minX, maxX, minZ, maxZ);
     }
 
     public void clearPlatform()
@@ -567,10 +560,9 @@ public class Quarry extends BukkitRunnable
     public boolean isIn3x3(Block b)
     {
         Location bLoc = b.getLocation();
-        return bLoc.getBlockX() >= centreChestLocation.getBlockX() - 1
-                && bLoc.getBlockX() <= centreChestLocation.getBlockX() + 1
-                && bLoc.getBlockZ() >= centreChestLocation.getBlockZ() - 1
-                && bLoc.getBlockZ() <= centreChestLocation.getBlockZ() + 1
+        int cx = centreChestLocation.getBlockX();
+        int cz = centreChestLocation.getBlockZ();
+        return new QuarryBounds(cx - 1, cx + 1, cz - 1, cz + 1).contains(bLoc.getBlockX(), bLoc.getBlockZ())
                 && bLoc.getBlockY() == centreChestLocation.getBlockY();
 
     }
@@ -949,50 +941,12 @@ public class Quarry extends BukkitRunnable
 
     public int getXRad()
     {
-        int soFar = 1;
-        int current = 1;
-        Location currentPos = centreChestLocation.clone().add(2, 0, 0);
-        while (world.getBlockAt(currentPos).getType().equals(Material.IRON_BARS))
-        {
-            current++;
-            currentPos = currentPos.add(1, 0, 0);
-        }
-        if (current > soFar)
-            soFar = current;
-        current = 1;
-        currentPos = centreChestLocation.clone().add(-2, 0, 0);
-        while (world.getBlockAt(currentPos).getType().equals(Material.IRON_BARS))
-        {
-            current++;
-            currentPos = currentPos.add(-1, 0, 0);
-        }
-        if (current > soFar)
-            soFar = current;
-        return soFar;
+        return QuarryLayout.xRadius(centreChestLocation);
     }
 
     public int getZRad()
     {
-        int soFar = 1;
-        int current = 1;
-        Location currentPos = centreChestLocation.clone().add(0, 0, 2);
-        while (world.getBlockAt(currentPos).getType().equals(Material.IRON_BARS))
-        {
-            current++;
-            currentPos = currentPos.add(0, 0, 1);
-        }
-        if (current > soFar)
-            soFar = current;
-        current = 1;
-        currentPos = centreChestLocation.clone().add(0, 0, -2);
-        while (world.getBlockAt(currentPos).getType().equals(Material.IRON_BARS))
-        {
-            current++;
-            currentPos = currentPos.add(0, 0, -1);
-        }
-        if (current > soFar)
-            soFar = current;
-        return soFar;
+        return QuarryLayout.zRadius(centreChestLocation);
     }
 
     public void tellOwner(String msg)
@@ -1048,6 +1002,8 @@ public class Quarry extends BukkitRunnable
         return true;
     }
 
+    // TODO: This is (width - 2) * (length - 2), not the real area (see #90). Kept as is so the size limit does not change in
+    // a refactor; QuarryBounds.area() is the correct value.
     public int getArea()
     {
         return Math.abs(minX - maxX + 1) * Math.abs(minZ - maxZ + 1);
