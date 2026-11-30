@@ -1147,14 +1147,21 @@ public class Quarry extends BukkitRunnable
         {
             Block checkBlock = blockToMine.getRelative(blockFace);
 
-            if ((checkBlock.getBlockData() instanceof Waterlogged block && block.isWaterlogged() && checkBlock.isPassable())
-                    || checkBlock.getType().equals(fluid) || underwaterPlants.contains(checkBlock.getType()))
+            boolean isFluid = checkBlock.getType().equals(fluid);
+            // Passable waterlogged blocks (no hit-box) and underwater plants that do not report as Waterlogged (the list of
+            // types is defined in config) hold water that would flow into the cleared cell.
+            boolean holdsWater = (checkBlock.getBlockData() instanceof Waterlogged block && block.isWaterlogged()
+                    && checkBlock.isPassable()) || underwaterPlants.contains(checkBlock.getType());
+
+            if (isFluid || holdsWater)
             {
-                // This will set any water block like a source block or flowing water to glass.
-                // It will also catch passable waterlogged blocks (no hit-box) that would allow water to flow,
-                // and underwater plants that do not report as Waterlogged (the list of types is defined in config).
+                boolean inside = !ptOutside(checkBlock.getLocation());
+                // Inside the footprint these blocks would be mined anyway, so collect their drops before sealing them.
+                // Skipped if the output queue is nearly full, so a stuck queue can never overflow here.
+                if (inside && holdsWater && !isFluid && toGoInChests.size() < 20)
+                    addMined(checkBlock);
                 checkBlock.setType(replacement);
-                if (!ptOutside(checkBlock.getLocation()))
+                if (inside)
                     placedGlass.add(checkBlock);
             }
             else if (blockFace != BlockFace.UP && checkBlock.getX() < blockToMine.getX() && checkBlock.getType().equals(fluid)
