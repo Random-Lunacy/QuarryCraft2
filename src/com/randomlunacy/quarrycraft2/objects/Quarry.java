@@ -673,6 +673,10 @@ public class Quarry extends BukkitRunnable
     @Override
     public void run()
     {
+        // Read the upgrades before mining, so that the very first cycle already uses them
+        if (counter % 10 == 0)
+            calculateUpgrades();
+
         if (checkCentreChest())
         {
             if (!paused && counter % miningDelay == 0)
@@ -695,9 +699,6 @@ public class Quarry extends BukkitRunnable
             buildPlatform();
         if (markedForDeletion && !platform.isCleared())
             clearPlatform();
-
-        if (counter % 10 == 0)
-            calculateUpgrades();
 
         counter++;
         if (counter == Integer.MAX_VALUE)
