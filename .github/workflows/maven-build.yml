@@ -13,7 +13,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-      checks: write
 
     steps:
     - uses: actions/checkout@v7
@@ -26,13 +25,38 @@ jobs:
     - name: Build with Maven
       run: mvn -B package --file pom.xml
 
-    # Publishes the unit test results as a "Test report" check with a summary and failure annotations.
-    # Never fails the build itself (it cannot write checks on Dependabot PRs, for example).
-    - name: Test report
+    # Keep the Surefire results so the "Test report" job below can publish them.
+    - name: Upload test results
       if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: test-results
+        path: target/surefire-reports/TEST-*.xml
+        if-no-files-found: ignore
+
+  # A separate job, so "Test report" is a check of this workflow next to "build". It shows the results as a summary table on
+  # the run page and as annotations on failing tests, and fails when a test fails.
+  report:
+    name: Test report
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+    - name: Download test results
+      uses: actions/download-artifact@v8
       continue-on-error: true
+      with:
+        name: test-results
+        path: test-results
+
+    - name: Test report
       uses: mikepenz/action-junit-report@v6
       with:
-        report_paths: 'target/surefire-reports/TEST-*.xml'
-        check_name: Test report
+        report_paths: 'test-results/*.xml'
+        annotate_only: true
         detailed_summary: true
+        fail_on_failure: true
+        require_tests: true
