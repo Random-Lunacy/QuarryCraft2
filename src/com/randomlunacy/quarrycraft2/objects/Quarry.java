@@ -169,16 +169,6 @@ public class Quarry extends BukkitRunnable
         return access().isPistonNearby(w.getName(), x, y, z);
     }
 
-    public void movePlatformCursor()
-    {
-        platform.moveCursor();
-    }
-
-    public void movePlatformBreaker()
-    {
-        platform.moveBreaker();
-    }
-
     public void resetPlatformCursor()
     {
         platform.resetCursor();
@@ -570,19 +560,9 @@ public class Quarry extends BukkitRunnable
         return centreChestLocation;
     }
 
-    public void setCentreChestLocation(Location centreChestLocation)
-    {
-        this.centreChestLocation = centreChestLocation;
-    }
-
     public Chest getCentreChest()
     {
         return centreChest;
-    }
-
-    public void setCentreChest(Chest centreChest)
-    {
-        this.centreChest = centreChest;
     }
 
     public float getStoredEnergy()
@@ -600,19 +580,9 @@ public class Quarry extends BukkitRunnable
         return minX;
     }
 
-    public void setMinX(int minX)
-    {
-        this.minX = minX;
-    }
-
     public int getMinZ()
     {
         return minZ;
-    }
-
-    public void setMinZ(int minZ)
-    {
-        this.minZ = minZ;
     }
 
     public int getMaxX()
@@ -620,19 +590,9 @@ public class Quarry extends BukkitRunnable
         return maxX;
     }
 
-    public void setMaxX(int maxX)
-    {
-        this.maxX = maxX;
-    }
-
     public int getMaxZ()
     {
         return maxZ;
-    }
-
-    public void setMaxZ(int maxZ)
-    {
-        this.maxZ = maxZ;
     }
 
     public int getNextX()
@@ -670,31 +630,6 @@ public class Quarry extends BukkitRunnable
         return classicMode;
     }
 
-    public void setClassicMode(boolean classicMode)
-    {
-        this.classicMode = classicMode;
-    }
-
-    public boolean isEnderReplaceDirt()
-    {
-        return enderReplaceDirt;
-    }
-
-    public void setEnderReplaceDirt(boolean enderReplaceDirt)
-    {
-        this.enderReplaceDirt = enderReplaceDirt;
-    }
-
-    public boolean isAlerted()
-    {
-        return alerted;
-    }
-
-    public void setAlerted(boolean alerted)
-    {
-        this.alerted = alerted;
-    }
-
     public boolean isMarkedForDeletion()
     {
         return markedForDeletion;
@@ -710,49 +645,9 @@ public class Quarry extends BukkitRunnable
         return world;
     }
 
-    public void setWorld(World world)
-    {
-        this.world = world;
-    }
-
-    public int getBlocksPerTick()
-    {
-        return blocksPerTick;
-    }
-
-    public void setBlocksPerTick(int blocksPerTick)
-    {
-        this.blocksPerTick = blocksPerTick;
-    }
-
-    public int getMiningDelay()
-    {
-        return miningDelay;
-    }
-
-    public void setMiningDelay(int miningDelay)
-    {
-        this.miningDelay = miningDelay;
-    }
-
-    public int getCounter()
-    {
-        return counter;
-    }
-
-    public void setCounter(int counter)
-    {
-        this.counter = counter;
-    }
-
     public String getOwner()
     {
         return owner;
-    }
-
-    public void setOwner(String owner)
-    {
-        this.owner = owner;
     }
 
     public boolean isPaused()
@@ -773,36 +668,6 @@ public class Quarry extends BukkitRunnable
     public void setFinished(boolean finished)
     {
         cursor.setFinished(finished);
-    }
-
-    public int getEmeraldBlocks()
-    {
-        return emeraldBlocks;
-    }
-
-    public void setEmeraldBlocks(int emeraldBlocks)
-    {
-        this.emeraldBlocks = emeraldBlocks;
-    }
-
-    public int getDiamondBlocks()
-    {
-        return diamondBlocks;
-    }
-
-    public void setDiamondBlocks(int diamondBlocks)
-    {
-        this.diamondBlocks = diamondBlocks;
-    }
-
-    public int getGoldBlocks()
-    {
-        return goldBlocks;
-    }
-
-    public void setGoldBlocks(int goldBlocks)
-    {
-        this.goldBlocks = goldBlocks;
     }
 
     public boolean isPlatformDone()
@@ -843,16 +708,6 @@ public class Quarry extends BukkitRunnable
     public void setPlatZ(int platZ)
     {
         platform.setZ(platZ);
-    }
-
-    public float getEnergyMod()
-    {
-        return energyMod;
-    }
-
-    public void setEnergyMod(float energyMod)
-    {
-        this.energyMod = energyMod;
     }
 
 }
