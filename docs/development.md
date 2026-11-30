@@ -10,6 +10,24 @@ mvn package
 
 The jar is written to `target/QuarryCraft2-<version>.jar`. CI runs the same command on every pull request and on every push to `main`.
 
+## Code structure
+
+`objects/Quarry.java` is the coordinator for one quarry. It keeps the quarry's state (owner, paused, the one-time alert flag, classic or ender mode), runs the tick loop, and has the methods the listeners and the save code call. The work itself is done by small classes in `src/com/randomlunacy/quarrycraft2/quarry/`, each of which can be tested on its own:
+
+| Class | What it does |
+|---|---|
+| `QuarryLayout`, `QuarryBounds` | Reads the layout around the centre chest (diamond and redstone blocks, iron bar radii, the size cap) and holds the footprint rectangle. |
+| `QuarryAccess`, `QuarryProtection` | Who may click, break or place pistons near a quarry; the WorldGuard and GriefPrevention checks. |
+| `QuarryUpgrades` | Reads the four upgrade chests and works out mining delay, blocks per cycle, the energy discount, Silk Touch, Fortune, and so on. |
+| `QuarryFuelStore` | Stored energy plus the fuel items in the centre chest. |
+| `QuarryOutput`, `ChunkTickets` | The item queue, the storage chests next to the iron bars, item-frame filters, crafting into storage blocks, the shulker-box block filter, and keeping chunks loaded. |
+| `QuarryPlatform` | The coloured glass platform under the quarry and its build and clear walks. |
+| `MiningCursor` | Where the quarry is mining: x, then z, then down a layer. |
+| `FluidSealer` | Seals water and lava with glass before a cell is cleared, and clears that glass for free later. |
+| `QuarryMiner` | One mining step: find the next block, pay for it, store its drops, remove it. Returns `MINED`, `NO_SPACE`, `NO_FUEL` or `FINISHED`; `Quarry` applies the pausing and messages. |
+
+Most of these take plain values (coordinates, booleans, suppliers) so the tests do not need a server. Where MockBukkit lacks something, the class takes it as an injectable function: `Block.isPassable()` (in `FluidSealer` and `QuarryMiner`), chunk tickets (`ChunkTickets`) and the storage-block recipe lookup (`QuarryOutput`). The production constructors use the real thing; the package-private ones are for tests. MockBukkit also returns no block drops, so what a mined block drops is only checked on a live server.
+
 ## Unit tests
 
 Tests are in `test/` and use JUnit 5 with [MockBukkit](https://github.com/MockBukkit/MockBukkit), which provides a mock server. `mvn package` runs them, so CI does too; run just the tests with:
