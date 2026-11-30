@@ -16,6 +16,7 @@ import com.randomlunacy.quarrycraft2.handlers.GriefPreventionHandler;
 import com.randomlunacy.quarrycraft2.handlers.WorldGuardHandler;
 import com.randomlunacy.quarrycraft2.quarry.QuarryAccess;
 import com.randomlunacy.quarrycraft2.quarry.QuarryBounds;
+import com.randomlunacy.quarrycraft2.quarry.QuarryFuelStore;
 import com.randomlunacy.quarrycraft2.quarry.QuarryLayout;
 import com.randomlunacy.quarrycraft2.quarry.QuarryProtection;
 import com.randomlunacy.quarrycraft2.quarry.QuarryUpgrades;
@@ -48,7 +49,7 @@ public class Quarry extends BukkitRunnable
 {
     Location centreChestLocation;
     Chest centreChest;
-    float storedEnergy; // TODO: Add Persistance of storedEnergy
+    final QuarryFuelStore fuel = new QuarryFuelStore(); // TODO: Add Persistance of stored energy
     int minX;
     int minZ;
     int maxX;
@@ -105,7 +106,6 @@ public class Quarry extends BukkitRunnable
         this.centreChest = centreChest;
         this.centreChestLocation = centreChest.getLocation();
         world = centreChest.getWorld();
-        storedEnergy = 0;
         setBounds();
         if (getArea() > QuarryCraft2.getInstance().getMainConfig().getMaxQuarryWidth()
                 * QuarryCraft2.getInstance().getMainConfig().getMaxQuarryLength())
@@ -486,99 +486,18 @@ public class Quarry extends BukkitRunnable
     public boolean hasFuel(float amount)
     {
         centreChest = (Chest) world.getBlockAt(centreChestLocation).getState();
-        Inventory centreInv = centreChest.getInventory();
-        float energySoFar = storedEnergy;
-        if (energySoFar >= amount)
-        {
-            return true;
-        }
-        QuarryFuel currentFuel;
-        for (int i = 0; i < centreInv.getSize(); i++)
-        {
-            ItemStack currentItem = centreInv.getItem(i);
-            if (currentItem == null)
-                continue;
-            currentFuel = QuarryFuel.getFuel(currentItem.getType());
-            if (currentFuel != null)
-                energySoFar += currentFuel.getEnergyValue() * centreInv.getItem(i).getAmount();
-            if (energySoFar >= amount)
-            {
-                return true;
-            }
-        }
-        return false;
+        return fuel.hasFuel(() -> centreChest.getInventory(), amount);
     }
 
     public boolean consumeFuel(float amount)
     {
-        float energyToConsume = amount;
-        float tempStoredEnergy = storedEnergy;
-        if (storedEnergy > 0)
-        {
-            if (storedEnergy >= energyToConsume)
-            {
-                storedEnergy -= energyToConsume;
-                return true;
-            }
-            else
-            {
-                energyToConsume -= tempStoredEnergy;
-                tempStoredEnergy = 0;
-            }
-        }
-        if (hasFuel(energyToConsume))
-        {
-            Inventory centreInv = centreChest.getInventory();
-            QuarryFuel currentFuel;
-            for (int i = 0; i < centreInv.getSize(); i++)
-            {
-                ItemStack currentItem = centreInv.getItem(i);
-                if (currentItem != null)
-                    currentFuel = QuarryFuel.getFuel(centreInv.getItem(i).getType());
-                else
-                    currentFuel = null;
+        return fuel.consume(this::refreshCentreChestInventory, amount);
+    }
 
-                if (currentFuel != null)
-                {
-
-                    float stackEnergy = currentFuel.getEnergyValue() * centreInv.getItem(i).getAmount();
-
-                    if (stackEnergy <= energyToConsume)
-                    {
-                        // Take the whole stack
-                        if (centreInv.getItem(i).getType() != Material.NETHER_STAR)
-                            centreInv.setItem(i, new ItemStack(Material.AIR));
-
-                        energyToConsume -= stackEnergy;
-
-                        if (energyToConsume == 0)
-                        {
-                            storedEnergy = tempStoredEnergy;
-                            return true;
-                        }
-                    }
-                    else
-                    {
-                        // Take part of the stack
-                        int numToTake = (int) Math.ceil(energyToConsume / currentFuel.getEnergyValue());
-                        centreInv.getItem(i).setAmount(centreInv.getItem(i).getAmount() - numToTake);
-                        tempStoredEnergy += numToTake * currentFuel.getEnergyValue();
-                        tempStoredEnergy -= energyToConsume;
-                        storedEnergy = tempStoredEnergy;
-
-                        return true;
-                    }
-
-                }
-            }
-
-            // This should never happen
-            return false;
-        }
-        else
-        {
-            return false;
-        }
+    private Inventory refreshCentreChestInventory()
+    {
+        centreChest = (Chest) world.getBlockAt(centreChestLocation).getState();
+        return centreChest.getInventory();
     }
 
     public boolean isShulkerBox(Material mat)
@@ -1294,12 +1213,12 @@ public class Quarry extends BukkitRunnable
 
     public float getStoredEnergy()
     {
-        return storedEnergy;
+        return fuel.getStoredEnergy();
     }
 
     public void setStoredEnergy(float storedEnergy)
     {
-        this.storedEnergy = storedEnergy;
+        fuel.setStoredEnergy(storedEnergy);
     }
 
     public int getMinX()
