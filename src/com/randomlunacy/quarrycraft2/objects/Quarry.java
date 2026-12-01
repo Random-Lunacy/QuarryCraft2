@@ -177,7 +177,7 @@ public class Quarry extends BukkitRunnable
 
     public void doWGProtection()
     {
-        if (!QuarryProtection.worldGuardAllows(world, bounds(), owner))
+        if (!QuarryProtection.worldGuardAllows(world, bounds(), centreChestLocation.getBlockY() - 1, owner))
         {
             paused = true;
             markedForDeletion = true;
