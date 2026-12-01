@@ -13,11 +13,7 @@ class GuideLayoutTest
 {
     private static int width(List<Span> line)
     {
-        int w = 0;
-        for (Span s : line)
-            for (char c : s.text().toCharArray())
-                w += FontWidths.of(c, s.style() == Style.HEADING);
-        return w;
+        return GuideLayout.lineWidth(line);
     }
 
     private static String text(List<Span> line)
@@ -97,6 +93,47 @@ class GuideLayoutTest
                 new Span(" against each of the chest's four sides.", Style.PLAIN));
         for (List<Span> line : GuideLayout.wrap(block, GuideLayout.WRAP_WIDTH))
             assertTrue(width(line) <= GuideLayout.WRAP_WIDTH, text(line) + " is " + width(line) + " px");
+    }
+
+    private static final Span COAL = new Span("item/coal", Style.ICON);
+
+    @Test
+    void anIconIsNineWideAndKeepsItsPlaceInTheSpans()
+    {
+        List<List<Span>> lines = GuideLayout.wrap(List.of(COAL, new Span(" Coal - 50", Style.PLAIN)), GuideLayout.WRAP_WIDTH);
+        assertEquals(1, lines.size());
+        assertEquals(COAL, lines.get(0).get(0));
+        assertEquals("Coal - 50", text(lines.get(0).subList(1, lines.get(0).size())).strip());
+        assertEquals(GuideLayout.ICON_WIDTH + width(List.of(new Span(" Coal - 50", Style.PLAIN))), width(lines.get(0)));
+    }
+
+    @Test
+    void anIconIsNeverLeftAloneAtTheEndOfALine()
+    {
+        // Fill a line almost completely, then an icon and a word: both must move to the next line together
+        String filler = "mmmm mmmm mmmm mmm";
+        List<List<Span>> lines = GuideLayout.wrap(List.of(new Span(filler + " ", Style.PLAIN), COAL, new Span(" word", Style.PLAIN)),
+                GuideLayout.WRAP_WIDTH);
+        for (List<Span> line : lines)
+        {
+            assertTrue(width(line) <= GuideLayout.WRAP_WIDTH);
+            if (line.contains(COAL))
+                assertTrue(line.size() > 1, "the icon has its word beside it: " + line);
+        }
+    }
+
+    @Test
+    void anIconAtTheEndOfTheTextIsKept()
+    {
+        List<List<Span>> lines = GuideLayout.wrap(List.of(new Span("Coal ", Style.PLAIN), COAL), GuideLayout.WRAP_WIDTH);
+        assertEquals(1, lines.size());
+        assertEquals(COAL, lines.get(0).get(lines.get(0).size() - 1));
+    }
+
+    @Test
+    void charactersOutsideAsciiAreMeasuredCautiously()
+    {
+        assertTrue(FontWidths.of('\u2014', false) >= FontWidths.of('W', false));
     }
 
     @Test
