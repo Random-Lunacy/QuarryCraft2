@@ -56,7 +56,7 @@ Two things in `pom.xml` look odd but are needed. MockBukkit needs the Paper API 
 
 ## Testing on a local server
 
-`scripts/dev-server.sh` builds the plugin, copies the jar into `run/plugins/` and starts a Paper server in `run/`. The `run/` folder is gitignored.
+`scripts/dev-server.sh` builds the plugin, copies the jar into `run/plugins/` and starts a Paper server in `run/`. The `run/` folder is gitignored. The plugin is server-side only, so join with an ordinary vanilla Minecraft client; there is nothing to install on the client.
 
 ### One-time setup
 

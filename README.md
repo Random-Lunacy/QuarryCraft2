@@ -22,10 +22,13 @@ Based on the original [QuarryCraft](https://github.com/WarrenHood/QuarryCraft-Mi
 |---|---|
 | Server | Spigot or Paper for Minecraft **26.1 or newer** (built against the 26.3 API) |
 | Java | **25** (what current Minecraft servers require) |
+| Players | Nothing to install. The plugin is **server-side only**, so an ordinary vanilla Minecraft client works: no mods and no resource pack. |
 | Optional | WorldGuard, GriefPrevention |
 
 > Older Minecraft versions (1.18 and earlier) are no longer supported. Several API names the plugin relied on were removed (`Material.GRASS`, `Enchantment.LOOT_BONUS_BLOCKS` and others).
-> This release has been compiled against the 26.3 API but not yet tested on a live server, so please test on a copy of your world first.
+> This release has been tested on a live Paper 26.3 server with a vanilla client, but not on Spigot, so please test on a copy of your world first.
+>
+> The guide book's item icons are drawn from the client's own textures, so they need a client recent enough to show them; an older client just shows the text.
 
 ## Installation
 
