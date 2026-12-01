@@ -3,17 +3,14 @@ package com.randomlunacy.quarrycraft2.guide;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.md_5.bungee.api.ChatColor;
-import net.md_5.bungee.api.chat.BaseComponent;
-import net.md_5.bungee.api.chat.ClickEvent;
-import net.md_5.bungee.api.chat.TextComponent;
+import com.randomlunacy.quarrycraft2.guide.Run.Colour;
 
-/** Turns the laid-out guide into the components for the pages of a written book. */
+/** Turns the laid-out guide into the pages of a written book, as runs of text and icons. */
 public final class GuideBookRenderer
 {
-    static final ChatColor HEADING = ChatColor.DARK_BLUE;
-    static final ChatColor EMPHASIS = ChatColor.DARK_RED;
-    static final ChatColor CODE = ChatColor.DARK_PURPLE;
+    static final Colour HEADING = Colour.DARK_BLUE;
+    static final Colour EMPHASIS = Colour.DARK_RED;
+    static final Colour CODE = Colour.DARK_PURPLE;
     static final String CREDIT = "Random Lunacy, based on code by Warren Hood";
     static final String BACK_TO_CONTENTS = "< Contents";
 
@@ -22,9 +19,9 @@ public final class GuideBookRenderer
     }
 
     /** All the pages of the book: title, contents, then the sections. */
-    public static List<BaseComponent[]> render(GuideDocument doc, GuidePages pages)
+    public static List<BookPage> render(GuideDocument doc, GuidePages pages)
     {
-        List<BaseComponent[]> book = new ArrayList<>();
+        List<BookPage> book = new ArrayList<>();
         book.add(titlePage(doc));
         book.addAll(contentsPages(doc, pages));
 
@@ -37,129 +34,90 @@ public final class GuideBookRenderer
         return book;
     }
 
-    private static BaseComponent[] titlePage(GuideDocument doc)
+    private static BookPage titlePage(GuideDocument doc)
     {
-        List<BaseComponent> parts = new ArrayList<>();
-        parts.add(plain("\n\n\n\n"));
-        parts.addAll(centred("QuarryCraft2", HEADING, true));
-        parts.add(plain("\n"));
-        parts.addAll(centred(doc.title().isEmpty() ? "Player guide" : doc.title(), ChatColor.BLACK, false));
-        parts.add(plain("\n\n\n\n\n\n"));
-        for (List<Span> line : GuideLayout.wrap(List.of(new Span(CREDIT, Span.Style.PLAIN)), GuideLayout.LINE_WIDTH))
+        List<Run> runs = new ArrayList<>();
+        runs.add(plain("\n\n\n\n"));
+        runs.addAll(centred("QuarryCraft2", HEADING, true));
+        runs.add(plain("\n"));
+        runs.addAll(centred(doc.title().isEmpty() ? "Player guide" : doc.title(), Colour.BLACK, false));
+        runs.add(plain("\n\n\n\n\n\n"));
+        for (List<Span> line : GuideLayout.wrap(List.of(new Span(CREDIT, Span.Style.PLAIN)), GuideLayout.WRAP_WIDTH))
         {
             StringBuilder text = new StringBuilder();
             line.forEach(s -> text.append(s.text()));
-            parts.addAll(centred(text.toString(), ChatColor.DARK_GRAY, false));
-            parts.add(plain("\n"));
+            runs.addAll(centred(text.toString(), Colour.DARK_GRAY, false));
+            runs.add(plain("\n"));
         }
-        return parts.toArray(new BaseComponent[0]);
+        return new BookPage(runs);
     }
 
-    private static List<BaseComponent[]> contentsPages(GuideDocument doc, GuidePages pages)
+    private static List<BookPage> contentsPages(GuideDocument doc, GuidePages pages)
     {
-        List<BaseComponent[]> result = new ArrayList<>();
-        int section = 0;
+        List<BookPage> result = new ArrayList<>();
         for (int page = 0; page < pages.contentsPages(); page++)
         {
-            List<BaseComponent> parts = new ArrayList<>();
-            int capacity = GuidePaginator.PAGE_LINES;
+            List<Run> runs = new ArrayList<>();
             if (page == 0)
             {
-                parts.add(heading(page == 0 ? "Contents" : "Contents (cont.)"));
-                parts.add(plain("\n"));
-                capacity--;
+                runs.add(Run.of("Contents", HEADING).inBold().withUnderline());
+                runs.add(plain("\n"));
             }
-            for (int n = 0; n < capacity && section < doc.sections().size(); n++, section++)
+            for (int section : pages.contents().get(page))
             {
-                TextComponent link = new TextComponent(doc.sections().get(section).heading());
-                link.setColor(HEADING);
-                link.setUnderlined(true);
-                link.setClickEvent(new ClickEvent(ClickEvent.Action.CHANGE_PAGE, String.valueOf(pages.sectionPages().get(section))));
-                parts.add(link);
-                parts.add(plain("\n"));
+                runs.add(Run.of(doc.sections().get(section).heading(), HEADING).withUnderline().linkTo(pages.sectionPages().get(section)));
+                runs.add(plain("\n"));
             }
-            result.add(parts.toArray(new BaseComponent[0]));
+            result.add(new BookPage(runs));
         }
         return result;
     }
 
-    private static BaseComponent[] bodyPage(Page page, boolean sectionStart)
+    private static BookPage bodyPage(Page page, boolean sectionStart)
     {
-        List<BaseComponent> parts = new ArrayList<>();
+        List<Run> runs = new ArrayList<>();
         for (Line line : page.lines())
         {
-            if (line.heading())
-            {
-                for (Span s : line.spans())
-                    parts.add(heading(s.text()));
-            }
-            else
-            {
-                for (Span s : line.spans())
-                    parts.add(styled(s));
-            }
-            parts.add(plain("\n"));
+            for (Span s : line.spans())
+                runs.add(line.heading() ? Run.of(s.text(), HEADING).inBold().withUnderline() : styled(s));
+            runs.add(plain("\n"));
         }
         if (sectionStart)
-        {
-            TextComponent back = new TextComponent(BACK_TO_CONTENTS);
-            back.setColor(HEADING);
-            back.setUnderlined(true);
-            back.setClickEvent(new ClickEvent(ClickEvent.Action.CHANGE_PAGE, "2"));
-            parts.add(back);
-        }
-        return parts.toArray(new BaseComponent[0]);
+            runs.add(Run.of(BACK_TO_CONTENTS, HEADING).withUnderline().linkTo(2));
+        return new BookPage(runs);
     }
 
-    private static TextComponent styled(Span span)
+    private static Run styled(Span span)
     {
-        TextComponent t = new TextComponent(span.text());
-        t.setColor(ChatColor.BLACK);
         switch (span.style())
         {
+            case ICON:
+                return Run.icon(span.text());
             case BOLD:
-                t.setColor(EMPHASIS);
-                break;
+                return Run.of(span.text(), EMPHASIS);
             case CODE:
-                t.setColor(CODE);
-                break;
+                return Run.of(span.text(), CODE);
             default:
-                break;
+                return plain(span.text());
         }
-        return t;
     }
 
-    private static TextComponent heading(String text)
+    private static Run plain(String text)
     {
-        TextComponent t = new TextComponent(text);
-        t.setColor(HEADING);
-        t.setBold(true);
-        t.setUnderlined(true);
-        return t;
-    }
-
-    private static TextComponent plain(String text)
-    {
-        TextComponent t = new TextComponent(text);
-        t.setColor(ChatColor.BLACK);
-        return t;
+        return Run.of(text, Colour.BLACK);
     }
 
     /**
      * Text sitting in the middle of a line. The padding is its own plain run of 4 px spaces, so the text lands within 2 px of the
      * middle whether or not the text itself is bold.
      */
-    private static List<BaseComponent> centred(String text, ChatColor colour, boolean bold)
+    private static List<Run> centred(String text, Colour colour, boolean bold)
     {
         int width = 0;
         for (char c : text.toCharArray())
             width += FontWidths.of(c, bold);
         int spaces = Math.max(0, Math.round((GuideLayout.LINE_WIDTH - width) / 2f / FontWidths.of(' ', false)));
-        TextComponent pad = new TextComponent(" ".repeat(spaces));
-        pad.setColor(ChatColor.BLACK);
-        TextComponent t = new TextComponent(text);
-        t.setColor(colour);
-        t.setBold(bold);
-        return List.of(pad, t);
+        Run t = Run.of(text, colour);
+        return List.of(plain(" ".repeat(spaces)), bold ? t.inBold() : t);
     }
 }

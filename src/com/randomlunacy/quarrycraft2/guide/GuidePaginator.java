@@ -19,15 +19,8 @@ public final class GuidePaginator
 
     public static GuidePages paginate(GuideDocument doc)
     {
-        int sectionCount = doc.sections().size();
-        // The contents have a heading line on their first page
-        int contentsPages = 1;
-        int capacity = PAGE_LINES - 1;
-        while (sectionCount > capacity)
-        {
-            contentsPages++;
-            capacity += PAGE_LINES;
-        }
+        List<List<Integer>> contents = contentsPages(doc);
+        int contentsPages = contents.size();
 
         List<Page> body = new ArrayList<>();
         List<Integer> sectionPages = new ArrayList<>();
@@ -36,7 +29,33 @@ public final class GuidePaginator
             sectionPages.add(2 + contentsPages + body.size());
             body.addAll(paginate(section));
         }
-        return new GuidePages(contentsPages, sectionPages, body);
+        return new GuidePages(contents, sectionPages, body);
+    }
+
+    /**
+     * Which sections each contents page lists. An entry that wraps takes more than one line, and an entry is not split across
+     * pages. The first page has a heading line.
+     */
+    private static List<List<Integer>> contentsPages(GuideDocument doc)
+    {
+        List<List<Integer>> pages = new ArrayList<>();
+        List<Integer> page = new ArrayList<>();
+        int used = 1; // the "Contents" heading
+        for (int i = 0; i < doc.sections().size(); i++)
+        {
+            int lines = Math.max(1, GuideLayout.wrap(List.of(new Span(doc.sections().get(i).heading(), Style.PLAIN)),
+                    GuideLayout.WRAP_WIDTH).size());
+            if (!page.isEmpty() && used + lines > PAGE_LINES)
+            {
+                pages.add(page);
+                page = new ArrayList<>();
+                used = 0;
+            }
+            page.add(i);
+            used += lines;
+        }
+        pages.add(page); // there is always at least the contents page
+        return pages;
     }
 
     private static List<Page> paginate(Section section)

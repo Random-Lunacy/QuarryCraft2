@@ -10,11 +10,11 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import com.randomlunacy.quarrycraft2.QuarryCraft2;
+import com.randomlunacy.quarrycraft2.guide.BookPage;
 import com.randomlunacy.quarrycraft2.guide.GuideDocument;
 import com.randomlunacy.quarrycraft2.guide.GuideMarkdown;
 import com.randomlunacy.quarrycraft2.guide.GuidePaginator;
 
-import net.md_5.bungee.api.chat.BaseComponent;
 
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -31,7 +31,7 @@ class GuideBookTest
 {
     private ServerMock server;
     private PlayerMock player;
-    private List<BaseComponent[]> lastPages;
+    private List<BookPage> lastPages;
     private int builds;
 
     @BeforeEach
@@ -56,10 +56,10 @@ class GuideBookTest
 
     private GuideBook guideBook(Supplier<String> source)
     {
-        return new GuideBook(source)
+        return new GuideBook(source, () -> false)
         {
             @Override
-            ItemStack buildBook(List<BaseComponent[]> pages)
+            ItemStack buildBook(List<BookPage> pages)
             {
                 lastPages = new ArrayList<>(pages);
                 builds++;
@@ -97,7 +97,7 @@ class GuideBookTest
         GuideBook guide = new GuideBook()
         {
             @Override
-            ItemStack buildBook(List<BaseComponent[]> pages)
+            ItemStack buildBook(List<BookPage> pages)
             {
                 lastPages = new ArrayList<>(pages);
                 return new ItemStack(Material.WRITTEN_BOOK);
