@@ -50,6 +50,36 @@ class GuideBookRendererTest
         assertTrue(text(book.get(1)).contains("Contents"));
     }
 
+    /** The pixel offset of the first character of the given text on its line, counting the padding before it. */
+    private static int offsetOf(BaseComponent[] page, String text)
+    {
+        int offset = 0;
+        for (BaseComponent c : page)
+        {
+            String t = c.toPlainText();
+            if (t.equals(text))
+                return offset;
+            for (char ch : t.toCharArray())
+                offset = ch == '\n' ? 0 : offset + FontWidths.of(ch, c.isBold());
+        }
+        throw new AssertionError(text + " not found");
+    }
+
+    @Test
+    void theTitleAndSubtitleAreCentredWithinTwoPixels()
+    {
+        BaseComponent[] title = book().get(0);
+        for (String line : new String[] {"QuarryCraft2", "Player guide"})
+        {
+            boolean bold = line.equals("QuarryCraft2");
+            int width = 0;
+            for (char c : line.toCharArray())
+                width += FontWidths.of(c, bold);
+            int offset = offsetOf(title, line);
+            assertTrue(Math.abs(offset - (GuideLayout.LINE_WIDTH - width) / 2.0) <= 2.0, line + " starts at " + offset + " px");
+        }
+    }
+
     @Test
     void everyContentsLinkOpensThePageOfItsSection()
     {

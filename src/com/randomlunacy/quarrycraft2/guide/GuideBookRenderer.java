@@ -41,15 +41,15 @@ public final class GuideBookRenderer
     {
         List<BaseComponent> parts = new ArrayList<>();
         parts.add(plain("\n\n\n\n"));
-        parts.add(centred("QuarryCraft2", HEADING, true));
+        parts.addAll(centred("QuarryCraft2", HEADING, true));
         parts.add(plain("\n"));
-        parts.add(centred(doc.title().isEmpty() ? "Player guide" : doc.title(), ChatColor.BLACK, false));
+        parts.addAll(centred(doc.title().isEmpty() ? "Player guide" : doc.title(), ChatColor.BLACK, false));
         parts.add(plain("\n\n\n\n\n\n"));
         for (List<Span> line : GuideLayout.wrap(List.of(new Span(CREDIT, Span.Style.PLAIN)), GuideLayout.LINE_WIDTH))
         {
             StringBuilder text = new StringBuilder();
             line.forEach(s -> text.append(s.text()));
-            parts.add(centred(text.toString(), ChatColor.DARK_GRAY, false));
+            parts.addAll(centred(text.toString(), ChatColor.DARK_GRAY, false));
             parts.add(plain("\n"));
         }
         return parts.toArray(new BaseComponent[0]);
@@ -145,16 +145,21 @@ public final class GuideBookRenderer
         return t;
     }
 
-    /** Text padded with spaces to sit in the middle of a line. */
-    private static TextComponent centred(String text, ChatColor colour, boolean bold)
+    /**
+     * Text sitting in the middle of a line. The padding is its own plain run of 4 px spaces, so the text lands within 2 px of the
+     * middle whether or not the text itself is bold.
+     */
+    private static List<BaseComponent> centred(String text, ChatColor colour, boolean bold)
     {
         int width = 0;
         for (char c : text.toCharArray())
             width += FontWidths.of(c, bold);
-        int spaces = Math.max(0, (GuideLayout.LINE_WIDTH - width) / 2 / FontWidths.of(' ', false));
-        TextComponent t = new TextComponent(" ".repeat(spaces) + text);
+        int spaces = Math.max(0, Math.round((GuideLayout.LINE_WIDTH - width) / 2f / FontWidths.of(' ', false)));
+        TextComponent pad = new TextComponent(" ".repeat(spaces));
+        pad.setColor(ChatColor.BLACK);
+        TextComponent t = new TextComponent(text);
         t.setColor(colour);
         t.setBold(bold);
-        return t;
+        return List.of(pad, t);
     }
 }

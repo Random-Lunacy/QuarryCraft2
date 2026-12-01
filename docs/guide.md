@@ -28,7 +28,7 @@ You need the `quarrycraft2.build` permission, and you are limited to `quarry-lim
 | Coal block | 450 |
 | Redstone block | 900 |
 | Ender pearl | 900 |
-| Nether star | 20 000 |
+| Nether star | 20000 |
 
 ## Upgrades
 
