@@ -49,15 +49,15 @@ class GuideMarkdownTest
                 .get(0);
         assertEquals(2, s.blocks().size(), "the header and separator rows are dropped");
         assertEquals(new Span("Coal", Style.BOLD), s.blocks().get(0).get(0));
-        assertEquals("Coal - 50", plain(s.blocks().get(0)));
-        assertEquals("Redstone - 100", plain(s.blocks().get(1)));
+        assertEquals("Coal: 50", plain(s.blocks().get(0)));
+        assertEquals("Redstone: 100", plain(s.blocks().get(1)));
     }
 
     @Test
     void aWideTableRowJoinsAllTheOtherCells()
     {
         Section s = GuideMarkdown.parse("# T\n## S\n| A | B | C |\n|---|---|---|\n| x | y | z |\n").sections().get(0);
-        assertEquals("x - y - z", plain(s.blocks().get(0)));
+        assertEquals("x: y - z", plain(s.blocks().get(0)));
     }
 
     @Test
@@ -82,6 +82,43 @@ class GuideMarkdownTest
         GuideDocument doc = GuideMarkdown.parse("# T\n## S\nkeep\n<!-- book:skip -->\nhidden\n<!-- /book:skip -->\nalso keep\n");
         List<String> texts = doc.sections().get(0).blocks().stream().map(GuideMarkdownTest::plain).toList();
         assertEquals(List.of("keep", "also keep"), texts);
+    }
+
+    @Test
+    void anIconMarkerBecomesAnIconSpan()
+    {
+        List<Span> block = GuideMarkdown.parse("# T\n## S\n<!--icon:item/coal--> Coal and <!-- icon:block/gold_block -->gold\n").sections()
+                .get(0).blocks().get(0);
+        assertEquals(List.of(new Span("item/coal", Style.ICON), new Span(" Coal and ", Style.PLAIN),
+                new Span("block/gold_block", Style.ICON), new Span(" gold", Style.PLAIN)), block);
+    }
+
+    @Test
+    void aSpaceIsAddedAfterAnIconThatIsRunIntoTheText()
+    {
+        List<Span> block = GuideMarkdown.parse("# T\n## S\n<!--icon:item/coal-->Coal <!--icon:item/coal--> spaced\n").sections().get(0).blocks().get(0);
+        assertEquals(List.of(new Span("item/coal", Style.ICON), new Span(" Coal ", Style.PLAIN), new Span("item/coal", Style.ICON),
+                new Span(" spaced", Style.PLAIN)), block);
+    }
+
+    @Test
+    void anIconInATableCellKeepsItsPlaceAndTheNameIsStillBold()
+    {
+        List<Span> row = GuideMarkdown.parse("# T\n## S\n| A | B |\n|---|---|\n| <!--icon:item/coal-->Coal | 50 |\n").sections().get(0)
+                .blocks().get(0);
+        assertEquals(new Span("item/coal", Style.ICON), row.get(0));
+        assertEquals(new Span(" Coal", Style.BOLD), row.get(1), "a space is added after the icon, in the name's style");
+        assertEquals("item/coal Coal: 50", plain(row));
+    }
+
+    @Test
+    void otherHtmlCommentsAreDroppedAndAnUnclosedSkipRunsToTheEnd()
+    {
+        assertEquals(List.of("keep"), GuideMarkdown.parse("# T\n## S\nkeep <!-- TODO fix this -->\n").sections().get(0).blocks().stream()
+                .map(b -> plain(b).strip()).toList());
+        GuideDocument doc = GuideMarkdown.parse("# T\n## S\nkeep\n<!-- book:skip -->\nhidden\n## Gone\nalso hidden\n");
+        assertEquals(1, doc.sections().size());
+        assertEquals(List.of("keep"), doc.sections().get(0).blocks().stream().map(GuideMarkdownTest::plain).toList());
     }
 
     @Test
@@ -126,6 +163,27 @@ class GuideMarkdownTest
         assertTrue(doc.sections().stream().noneMatch(s -> s.blocks().isEmpty()));
     }
 
+    /** The sprites that rendered correctly in a real client (#75). Anything else, such as block/chest, shows as the missing-texture square. */
+    private static final java.util.Set<String> VERIFIED_SPRITES = java.util.Set.of("item/coal", "item/charcoal", "item/redstone",
+            "item/ender_pearl", "item/nether_star", "item/blaze_rod", "item/blaze_powder", "item/enchanted_book", "item/diamond",
+            "item/emerald", "block/diamond_block", "block/redstone_block", "block/coal_block", "block/emerald_block",
+            "block/gold_block", "block/iron_bars", "block/crafting_table_front");
+
+    @Test
+    void theShippedGuideOnlyUsesIconsThatWereVerifiedInAClient() throws IOException
+    {
+        int icons = 0;
+        for (Section section : GuideMarkdown.parse(shippedGuide()).sections())
+            for (List<Span> block : section.blocks())
+                for (Span span : block)
+                    if (span.style() == Style.ICON)
+                    {
+                        icons++;
+                        assertTrue(VERIFIED_SPRITES.contains(span.text()), span.text() + " was not checked in a client");
+                    }
+        assertTrue(icons > 10, "the guide has its icons: " + icons);
+    }
+
     @Test
     void theFuelTableMatchesTheCode() throws IOException
     {
@@ -134,8 +192,9 @@ class GuideMarkdownTest
         assertEquals(QuarryFuel.values().length, fuel.blocks().size());
         for (List<Span> row : fuel.blocks())
         {
-            String name = row.get(0).text().toUpperCase().replace(' ', '_');
-            float energy = Float.parseFloat(row.get(1).text().replace(" - ", "").replace(" ", ""));
+            Span nameSpan = row.stream().filter(s -> s.style() == Style.BOLD).findFirst().orElseThrow();
+            String name = nameSpan.text().strip().toUpperCase().replace(' ', '_');
+            float energy = Float.parseFloat(row.get(row.size() - 1).text().replace(":", "").replace(" ", ""));
             assertEquals(QuarryFuel.valueOf(name).getEnergyValue(), energy, 0.001f, name);
         }
     }

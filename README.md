@@ -14,7 +14,7 @@ Based on the original [QuarryCraft](https://github.com/WarrenHood/QuarryCraft-Mi
 - Filter unwanted blocks with a shulker box.
 - Two mining modes: classic (mines everything) and ender (skips stone, grass and dirt, but uses far more energy), unlocked by putting 4 ender pearls in an upgrade chest.
 - Optional [WorldGuard](https://enginehub.org/worldguard) and [GriefPrevention](https://github.com/GriefPrevention/GriefPrevention) support so quarries can't dig into protected land.
-- In-game guide book via `/qc2guide`.
+- In-game guide book via `/qc2guide`. It is designed for Paper, where it also shows item icons; on Spigot it shows the same text without them.
 
 ## Requirements
 

@@ -10,11 +10,11 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import com.randomlunacy.quarrycraft2.QuarryCraft2;
+import com.randomlunacy.quarrycraft2.guide.BookPage;
 import com.randomlunacy.quarrycraft2.guide.GuideDocument;
 import com.randomlunacy.quarrycraft2.guide.GuideMarkdown;
 import com.randomlunacy.quarrycraft2.guide.GuidePaginator;
 
-import net.md_5.bungee.api.chat.BaseComponent;
 
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -30,15 +30,16 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 class GuideBookTest
 {
     private ServerMock server;
+    private QuarryCraft2 plugin;
     private PlayerMock player;
-    private List<BaseComponent[]> lastPages;
+    private List<BookPage> lastPages;
     private int builds;
 
     @BeforeEach
     void setUp()
     {
         server = MockBukkit.mock();
-        MockBukkit.load(QuarryCraft2.class);
+        plugin = MockBukkit.load(QuarryCraft2.class);
         player = server.addPlayer("Reader");
         while (player.nextMessage() != null)
         {
@@ -56,10 +57,10 @@ class GuideBookTest
 
     private GuideBook guideBook(Supplier<String> source)
     {
-        return new GuideBook(source)
+        return new GuideBook(source, () -> false)
         {
             @Override
-            ItemStack buildBook(List<BaseComponent[]> pages)
+            ItemStack buildBook(List<BookPage> pages)
             {
                 lastPages = new ArrayList<>(pages);
                 builds++;
@@ -97,7 +98,7 @@ class GuideBookTest
         GuideBook guide = new GuideBook()
         {
             @Override
-            ItemStack buildBook(List<BaseComponent[]> pages)
+            ItemStack buildBook(List<BookPage> pages)
             {
                 lastPages = new ArrayList<>(pages);
                 return new ItemStack(Material.WRITTEN_BOOK);
@@ -137,6 +138,16 @@ class GuideBookTest
         guide.giveGuideBook(server.addPlayer("Second"));
         assertEquals(2, builds);
         assertEquals(1, reads[0]);
+    }
+
+    @Test
+    void theGuideIconsOptionTurnsIconsOffEvenOnPaper() throws java.io.IOException
+    {
+        assertTrue(GuideBook.iconsEnabled(), "the test server is Paper and the option defaults to on");
+        java.nio.file.Path file = new java.io.File(plugin.getDataFolder(), "config.yml").toPath();
+        java.nio.file.Files.writeString(file, java.nio.file.Files.readString(file) + "\nguide-icons: false\n");
+        QuarryCraft2.getInstance().getMainConfig().reload();
+        assertTrue(!GuideBook.iconsEnabled());
     }
 
     @Test

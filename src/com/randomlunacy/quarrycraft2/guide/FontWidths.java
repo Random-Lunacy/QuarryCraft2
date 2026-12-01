@@ -51,7 +51,9 @@ final class FontWidths
             case '~':
                 return 6;
             default:
-                return 5;
+                // Letters, digits and most symbols are 5 wide; anything outside ASCII is assumed a little wider so a line is
+                // never measured shorter than the client draws it
+                return c > 0x7F ? 6 : 5;
         }
     }
 }

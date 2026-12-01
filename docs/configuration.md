@@ -27,6 +27,7 @@ These aren't in the default file but are read if present:
 | Key | Default | Description |
 |---|---|---|
 | `debug` | `false` | Extra logging |
+| `guide-icons` | `true` | Set to `false` to give the plain text guide book (no item icons) even on Paper. Spigot servers always get the plain book. |
 | `underwater-plants` | seagrass, tall seagrass, kelp, kelp plant, sea pickle | Material names the quarry treats as underwater plants. Unknown names are ignored with a warning. |
 
 ## Upgrading from 0.0.x

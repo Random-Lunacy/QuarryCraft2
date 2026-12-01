@@ -5,16 +5,21 @@ import java.util.List;
 /**
  * The book laid out in pages.
  *
- * @param contentsPages how many pages the contents take (they follow the title page)
+ * @param contents for each contents page (they follow the title page), the indexes of the sections listed on it
  * @param sectionPages the 1-based book page where each section starts
- * @param body the section pages, in order; the first one is book page {@code 2 + contentsPages}
+ * @param body the section pages, in order; the first one is book page {@code 2 + contentsPages()}
  */
-public record GuidePages(int contentsPages, List<Integer> sectionPages, List<Page> body)
+public record GuidePages(List<List<Integer>> contents, List<Integer> sectionPages, List<Page> body)
 {
+    public int contentsPages()
+    {
+        return contents.size();
+    }
+
     /** The 1-based book page of the first body page. */
     public int firstBodyPage()
     {
-        return 2 + contentsPages;
+        return 2 + contentsPages();
     }
 
     public int totalPages()

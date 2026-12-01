@@ -7,9 +7,14 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import com.randomlunacy.quarrycraft2.QuarryCraft2;
+import com.randomlunacy.quarrycraft2.guide.AdventurePages;
+import com.randomlunacy.quarrycraft2.guide.AdventureSupport;
+import com.randomlunacy.quarrycraft2.guide.BookPage;
+import com.randomlunacy.quarrycraft2.guide.BungeePages;
 import com.randomlunacy.quarrycraft2.guide.GuideBookRenderer;
 import com.randomlunacy.quarrycraft2.guide.GuideDocument;
 import com.randomlunacy.quarrycraft2.guide.GuideMarkdown;
@@ -28,18 +33,29 @@ public class GuideBook
 {
     private final Map<Player, Date> usedMap = new HashMap<>(); // TODO: Add persistence of usedMap for tracking Guidebook use
     private final Supplier<String> source;
-    private List<BaseComponent[]> pages;
+    private final BooleanSupplier icons;
+    private List<BookPage> pages;
     private boolean unavailableLogged;
 
     public GuideBook()
     {
-        this(GuideBook::readPackagedGuide);
+        this(GuideBook::readPackagedGuide, GuideBook::iconsEnabled);
     }
 
-    /** @param source the markdown of the guide, or null when it cannot be read */
-    GuideBook(Supplier<String> source)
+    /**
+     * @param source the markdown of the guide, or null when it cannot be read
+     * @param icons whether this server can show inline icons (Paper); otherwise the book is plain text
+     */
+    GuideBook(Supplier<String> source, BooleanSupplier icons)
     {
         this.source = source;
+        this.icons = icons;
+    }
+
+    /** Icons need Paper's Adventure, and the server owner can switch them off with the hidden {@code guide-icons} option. */
+    static boolean iconsEnabled()
+    {
+        return AdventureSupport.available() && QuarryCraft2.getInstance().getMainConfig().isGuideIconsEnabled();
     }
 
     private static String readPackagedGuide()
@@ -66,7 +82,7 @@ public class GuideBook
     }
 
     /** The rendered pages, or null if the guide is not available. */
-    private List<BaseComponent[]> pages()
+    private List<BookPage> pages()
     {
         if (pages != null)
             return pages;
@@ -86,15 +102,18 @@ public class GuideBook
     }
 
     /** Makes the written book from the rendered pages. Separate so tests can do without the server's book support. */
-    ItemStack buildBook(List<BaseComponent[]> bookPages)
+    ItemStack buildBook(List<BookPage> bookPages)
     {
         ItemStack book = new ItemStack(Material.WRITTEN_BOOK);
         BookMeta bookMeta = (BookMeta) book.getItemMeta();
         bookMeta.setTitle("QuarryCraft2 Guide");
         bookMeta.setAuthor("Nepokama & Mekle");
         bookMeta.setLore(List.of("A guide to building and using quarries using QuarryCraft2."));
-        for (BaseComponent[] page : bookPages)
-            bookMeta.spigot().addPage(page);
+        if (icons.getAsBoolean())
+            AdventurePages.addTo(bookMeta, bookPages); // Paper: with inline icons
+        else
+            for (BaseComponent[] page : BungeePages.convert(bookPages))
+                bookMeta.spigot().addPage(page);
         book.setItemMeta(bookMeta);
         return book;
     }
@@ -103,7 +122,7 @@ public class GuideBook
     {
         if (getTimeSinceLastUse(p) > QuarryCraft2.getInstance().getMainConfig().getGuideBookCooldown())
         {
-            List<BaseComponent[]> bookPages = pages();
+            List<BookPage> bookPages = pages();
             if (bookPages == null)
             {
                 p.sendMessage(Messages.getGuideUnavailable());

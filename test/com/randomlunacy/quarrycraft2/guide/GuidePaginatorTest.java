@@ -139,11 +139,7 @@ class GuidePaginatorTest
             assertTrue(p.lines().size() <= GuidePaginator.PAGE_LINES);
             for (Line l : p.lines())
             {
-                int w = 0;
-                for (Span s : l.spans())
-                    for (char c : s.text().toCharArray())
-                        w += FontWidths.of(c, s.style() == Style.HEADING);
-                assertTrue(w <= GuideLayout.LINE_WIDTH);
+                assertTrue(GuideLayout.lineWidth(l.spans()) <= GuideLayout.LINE_WIDTH);
             }
         }
     }
