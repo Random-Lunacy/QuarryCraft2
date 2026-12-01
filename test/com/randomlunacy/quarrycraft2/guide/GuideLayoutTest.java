@@ -16,7 +16,7 @@ class GuideLayoutTest
         int w = 0;
         for (Span s : line)
             for (char c : s.text().toCharArray())
-                w += FontWidths.of(c, s.style() == Style.BOLD);
+                w += FontWidths.of(c, s.style() == Style.HEADING);
         return w;
     }
 
@@ -36,6 +36,7 @@ class GuideLayoutTest
         assertEquals(3, FontWidths.of('l', false));
         assertEquals(6, FontWidths.of('W', false));
         assertEquals(7, FontWidths.of('W', true), "bold is one pixel wider");
+        assertEquals(5, FontWidths.of(' ', true), "a bold space too");
         assertEquals(4, FontWidths.of('t', false));
     }
 
@@ -59,11 +60,11 @@ class GuideLayoutTest
     }
 
     @Test
-    void boldTextIsWiderSoItWrapsSooner()
+    void headingTextIsWiderSoItWrapsSooner()
     {
         String words = "mmmm mmmm mmmm mmmm";
         int plain = GuideLayout.wrap(List.of(new Span(words, Style.PLAIN)), 100).size();
-        int bold = GuideLayout.wrap(List.of(new Span(words, Style.BOLD)), 100).size();
+        int bold = GuideLayout.wrap(List.of(new Span(words, Style.HEADING)), 100).size();
         assertTrue(bold >= plain);
     }
 
@@ -86,6 +87,16 @@ class GuideLayoutTest
         assertEquals(Style.BOLD, lines.get(0).get(0).style());
         assertEquals(Style.PLAIN, lines.get(0).get(lines.get(0).size() - 1).style());
         assertEquals("Coal - 50", text(lines.get(0)));
+    }
+
+    @Test
+    void spacesInsideHeadingTextCountAsBold()
+    {
+        // From the live book: "2. Place a **diamond block** against each of the chest's four sides."
+        List<Span> block = List.of(new Span("2. Place a ", Style.PLAIN), new Span("diamond block", Style.HEADING),
+                new Span(" against each of the chest's four sides.", Style.PLAIN));
+        for (List<Span> line : GuideLayout.wrap(block, GuideLayout.WRAP_WIDTH))
+            assertTrue(width(line) <= GuideLayout.WRAP_WIDTH, text(line) + " is " + width(line) + " px");
     }
 
     @Test

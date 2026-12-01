@@ -7,10 +7,10 @@ final class FontWidths
     {
     }
 
-    /** The width in pixels of a character, including the one pixel gap after it. Bold text is one pixel wider per character. */
+    /** The width in pixels of a character, including the one pixel gap after it. Bold text is one pixel wider per character, spaces included. */
     static int of(char c, boolean bold)
     {
-        return glyph(c) + 1 + (c == ' ' ? 0 : bold ? 1 : 0);
+        return glyph(c) + 1 + (bold ? 1 : 0);
     }
 
     private static int glyph(char c)

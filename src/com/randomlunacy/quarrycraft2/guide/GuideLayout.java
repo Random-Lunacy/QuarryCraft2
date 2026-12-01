@@ -10,6 +10,8 @@ public final class GuideLayout
 {
     /** The width of a line in a written book, in pixels. */
     public static final int LINE_WIDTH = 114;
+    /** Text is wrapped a little short of the full width: the client wraps a line that is even a pixel over. */
+    public static final int WRAP_WIDTH = LINE_WIDTH - 2;
 
     private GuideLayout()
     {
@@ -20,7 +22,7 @@ public final class GuideLayout
     {
         int width()
         {
-            return FontWidths.of(c, style == Style.BOLD);
+            return FontWidths.of(c, style == Style.HEADING);
         }
     }
 
@@ -35,7 +37,9 @@ public final class GuideLayout
         for (List<Glyph> word : words)
         {
             int wordWidth = width(word);
-            int gap = current.isEmpty() ? 0 : FontWidths.of(' ', false);
+            // The space before a word is drawn in the style of the text before it
+            Style gapStyle = current.isEmpty() ? Style.PLAIN : current.get(current.size() - 1).style();
+            int gap = current.isEmpty() ? 0 : FontWidths.of(' ', gapStyle == Style.HEADING);
             if (!current.isEmpty() && width + gap + wordWidth > maxWidth)
             {
                 lines.add(toSpans(current));
@@ -60,7 +64,7 @@ public final class GuideLayout
                 continue;
             }
             if (gap > 0)
-                current.add(new Glyph(' ', Style.PLAIN));
+                current.add(new Glyph(' ', gapStyle));
             current.addAll(word);
             width += gap + wordWidth;
         }

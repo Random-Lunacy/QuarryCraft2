@@ -111,6 +111,19 @@ class GuidePaginatorTest
     }
 
     @Test
+    void everyFuelRowOfTheShippedGuideFitsOnOneLine() throws IOException
+    {
+        String md;
+        try (InputStream in = GuidePaginatorTest.class.getResourceAsStream("/guide.md"))
+        {
+            md = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        Section fuel = GuideMarkdown.parse(md).sections().stream().filter(s -> s.heading().equals("Fuel")).findFirst().orElseThrow();
+        for (List<Span> row : fuel.blocks())
+            assertEquals(1, GuideLayout.wrap(row, GuideLayout.WRAP_WIDTH).size(), row.toString());
+    }
+
+    @Test
     void theShippedGuideFitsTheBookGeometry() throws IOException
     {
         String md;
@@ -129,7 +142,7 @@ class GuidePaginatorTest
                 int w = 0;
                 for (Span s : l.spans())
                     for (char c : s.text().toCharArray())
-                        w += FontWidths.of(c, s.style() == Style.BOLD);
+                        w += FontWidths.of(c, s.style() == Style.HEADING);
                 assertTrue(w <= GuideLayout.LINE_WIDTH);
             }
         }

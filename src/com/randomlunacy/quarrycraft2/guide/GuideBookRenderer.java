@@ -119,7 +119,6 @@ public final class GuideBookRenderer
         {
             case BOLD:
                 t.setColor(EMPHASIS);
-                t.setBold(true);
                 break;
             case CODE:
                 t.setColor(CODE);

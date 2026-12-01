@@ -45,13 +45,13 @@ public final class GuidePaginator
         List<Line> page = new ArrayList<>();
         int[] limit = {FIRST_PAGE_LINES};
 
-        for (List<Span> heading : GuideLayout.wrap(List.of(new Span(section.heading(), Style.BOLD)), GuideLayout.LINE_WIDTH))
+        for (List<Span> heading : GuideLayout.wrap(List.of(new Span(section.heading(), Style.HEADING)), GuideLayout.WRAP_WIDTH))
             page.add(new Line(heading, true));
         page.add(Line.BLANK);
 
         for (List<Span> block : section.blocks())
         {
-            List<List<Span>> lines = GuideLayout.wrap(block, GuideLayout.LINE_WIDTH);
+            List<List<Span>> lines = GuideLayout.wrap(block, GuideLayout.WRAP_WIDTH);
             if (lines.isEmpty())
                 continue;
             // Keep a block together on one page when it fits on a page by itself

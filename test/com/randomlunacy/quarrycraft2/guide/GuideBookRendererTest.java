@@ -1,6 +1,7 @@
 package com.randomlunacy.quarrycraft2.guide;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -100,7 +101,7 @@ class GuideBookRendererTest
             {
                 foundBold = true;
                 assertEquals(GuideBookRenderer.EMPHASIS, t.getColor());
-                assertTrue(t.isBold());
+                assertFalse(t.isBold(), "emphasis is coloured, not bold weight");
             }
         assertTrue(foundBold);
     }
