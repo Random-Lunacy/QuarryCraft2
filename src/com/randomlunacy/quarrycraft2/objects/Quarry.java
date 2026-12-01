@@ -335,6 +335,7 @@ public class Quarry extends BukkitRunnable
     public void resetMiningCursor()
     {
         cursor.reset();
+        alerted = false;
     }
 
     public boolean hasFuel(float amount)
