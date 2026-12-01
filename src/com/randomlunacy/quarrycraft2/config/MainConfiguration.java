@@ -45,10 +45,6 @@ public class MainConfiguration extends Configuration
     private String[] defaultUnderwaterPlants =
     {"SEAGRASS", "TALL_SEAGRASS", "KELP", "KELP_PLANT", "SEA_PICKLE"};
 
-    // TODO: Verify that this gives adequate protection in WorldGuard and/or make configurable
-    private int maxWGY = 100;
-    private int minWGY = 20;
-
     private void loadValues()
     {
         // Unpublished
@@ -124,16 +120,6 @@ public class MainConfiguration extends Configuration
     public boolean isGriefPreventionProtectionEnabled()
     {
         return doGriefPreventionProtection;
-    }
-
-    public int getMaxWGY()
-    {
-        return maxWGY;
-    }
-
-    public int getMinWGY()
-    {
-        return minWGY;
     }
 
     public List<Material> getUnderwaterPlants()

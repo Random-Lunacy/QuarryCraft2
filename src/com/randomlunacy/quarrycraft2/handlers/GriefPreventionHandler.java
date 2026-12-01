@@ -1,9 +1,11 @@
 package com.randomlunacy.quarrycraft2.handlers;
 
+import java.util.UUID;
+
 import org.bukkit.Location;
-import org.bukkit.entity.Player;
 
 import me.ryanhamshire.GriefPrevention.Claim;
+import me.ryanhamshire.GriefPrevention.ClaimPermission;
 import me.ryanhamshire.GriefPrevention.GriefPrevention;
 
 public class GriefPreventionHandler
@@ -13,9 +15,10 @@ public class GriefPreventionHandler
         // Static class
     }
 
-    public static boolean checkLocation(Player owner, Location l)
+    /** Whether the owner may build at the location. Works whether or not the owner is online. */
+    public static boolean checkLocation(UUID owner, Location l)
     {
         Claim claim = GriefPrevention.instance.dataStore.getClaimAt(l, true, null);
-        return claim == null || claim.allowBuild(owner, null) == null;
+        return claim == null || claim.checkPermission(owner, ClaimPermission.Build, null) == null;
     }
 }
