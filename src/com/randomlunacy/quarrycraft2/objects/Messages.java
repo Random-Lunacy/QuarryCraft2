@@ -46,7 +46,6 @@ public class Messages
             MESSAGE_PREFIX + "The quarry is mining at y=" + ChatColor.DARK_BLUE + "%d" + ChatColor.RESET + ".";
     private static final String QUARRY_PAUSED_STATUS =
             MESSAGE_PREFIX + "The quarry is paused at y=" + ChatColor.DARK_GREEN + "%d" + ChatColor.RESET + ".";
-    private static final String ENDER_IS_AN_UPGRADE = MESSAGE_PREFIX + "Ender mining is an upgrade: put 4 ender pearls in an upgrade chest.";
     private static final String MODE_CLASSIC = "Classic";
     private static final String MODE_ENDER = "Ender";
     private static final String NO_SPACE = MESSAGE_PREFIX + ChatColor.RED
@@ -214,11 +213,6 @@ public class Messages
     public static String getQuarryPausedStatus(int y)
     {
         return String.format(QUARRY_PAUSED_STATUS, y);
-    }
-
-    public static String getEnderIsAnUpgrade()
-    {
-        return ENDER_IS_AN_UPGRADE;
     }
 
     public static String getNoSpace(Location location)
