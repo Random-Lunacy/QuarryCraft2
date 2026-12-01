@@ -9,13 +9,19 @@ import com.randomlunacy.quarrycraft2.guide.Span.Style;
 
 /**
  * Reads the small subset of markdown that {@code docs/guide.md} uses: a {@code #} title, {@code ##} sections, numbered and
- * dashed lists, tables, paragraphs, {@code **bold**} and {@code `code`}. Text between {@code <!-- book:skip -->} and
+ * dashed lists, tables, paragraphs, {@code **bold**}, {@code `code`} and icons written as {@code <!--icon:item/coal-->} (an
+ * invisible comment on GitHub; the sprite id becomes an {@link Style#ICON} span). Other HTML comments are dropped. Text between {@code <!-- book:skip -->} and
  * {@code <!-- /book:skip -->} is left out. Anything it does not recognise stays as plain text.
  */
 public final class GuideMarkdown
 {
-    private static final Pattern SKIP = Pattern.compile("<!--\\s*book:skip\\s*-->.*?<!--\\s*/book:skip\\s*-->", Pattern.DOTALL);
-    private static final Pattern INLINE = Pattern.compile("\\*\\*(?=\\S)(.+?)(?<=\\S)\\*\\*|`([^`]+)`");
+    /** A skipped block runs to its closing marker, or to the end of the guide if it is never closed. */
+    private static final Pattern SKIP = Pattern.compile("<!--\\s*book:skip\\s*-->(?:.*?<!--\\s*/book:skip\\s*-->|.*$)",
+            Pattern.DOTALL);
+    /** Any other HTML comment, except an icon marker, is not part of the book. */
+    private static final Pattern OTHER_COMMENT = Pattern.compile("<!--(?!\\s*icon:).*?-->", Pattern.DOTALL);
+    private static final Pattern INLINE = Pattern
+            .compile("\\*\\*(?=\\S)(.+?)(?<=\\S)\\*\\*|`([^`]+)`|<!--\\s*icon:([A-Za-z0-9_/.-]+)\\s*-->");
     private static final Pattern LIST_ITEM = Pattern.compile("^(\\d+\\.|-)\\s+(.*)$");
     private static final Pattern TABLE_SEPARATOR = Pattern.compile("^\\|[\\s:|-]+\\|?$");
 
@@ -26,6 +32,7 @@ public final class GuideMarkdown
     public static GuideDocument parse(String markdown)
     {
         String text = SKIP.matcher(markdown.replace("\r\n", "\n").replace('\r', '\n')).replaceAll("");
+        text = OTHER_COMMENT.matcher(text).replaceAll("");
 
         String title = "";
         List<Section> sections = new ArrayList<>();
@@ -148,8 +155,10 @@ public final class GuideMarkdown
                 spans.add(new Span(text.substring(last, m.start()), Style.PLAIN));
             if (m.group(1) != null)
                 spans.add(new Span(m.group(1), Style.BOLD));
-            else
+            else if (m.group(2) != null)
                 spans.add(new Span(m.group(2), Style.CODE));
+            else
+                spans.add(new Span(m.group(3), Style.ICON));
             last = m.end();
         }
         if (last < text.length())

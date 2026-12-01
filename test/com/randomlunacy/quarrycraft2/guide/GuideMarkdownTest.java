@@ -85,6 +85,35 @@ class GuideMarkdownTest
     }
 
     @Test
+    void anIconMarkerBecomesAnIconSpan()
+    {
+        List<Span> block = GuideMarkdown.parse("# T\n## S\n<!--icon:item/coal--> Coal and <!-- icon:block/gold_block -->gold\n").sections()
+                .get(0).blocks().get(0);
+        assertEquals(List.of(new Span("item/coal", Style.ICON), new Span(" Coal and ", Style.PLAIN),
+                new Span("block/gold_block", Style.ICON), new Span("gold", Style.PLAIN)), block);
+    }
+
+    @Test
+    void anIconInATableCellKeepsItsPlaceAndTheNameIsStillBold()
+    {
+        List<Span> row = GuideMarkdown.parse("# T\n## S\n| A | B |\n|---|---|\n| <!--icon:item/coal-->Coal | 50 |\n").sections().get(0)
+                .blocks().get(0);
+        assertEquals(new Span("item/coal", Style.ICON), row.get(0));
+        assertEquals(new Span("Coal", Style.BOLD), row.get(1));
+        assertEquals("item/coalCoal - 50", plain(row));
+    }
+
+    @Test
+    void otherHtmlCommentsAreDroppedAndAnUnclosedSkipRunsToTheEnd()
+    {
+        assertEquals(List.of("keep"), GuideMarkdown.parse("# T\n## S\nkeep <!-- TODO fix this -->\n").sections().get(0).blocks().stream()
+                .map(b -> plain(b).strip()).toList());
+        GuideDocument doc = GuideMarkdown.parse("# T\n## S\nkeep\n<!-- book:skip -->\nhidden\n## Gone\nalso hidden\n");
+        assertEquals(1, doc.sections().size());
+        assertEquals(List.of("keep"), doc.sections().get(0).blocks().stream().map(GuideMarkdownTest::plain).toList());
+    }
+
+    @Test
     void windowsLineEndingsParseTheSame()
     {
         String lf = "# T\n## S\n1. a\n| H | H |\n|---|---|\n| b | c |\n";
@@ -134,8 +163,9 @@ class GuideMarkdownTest
         assertEquals(QuarryFuel.values().length, fuel.blocks().size());
         for (List<Span> row : fuel.blocks())
         {
-            String name = row.get(0).text().toUpperCase().replace(' ', '_');
-            float energy = Float.parseFloat(row.get(1).text().replace(" - ", "").replace(" ", ""));
+            Span nameSpan = row.stream().filter(s -> s.style() == Style.BOLD).findFirst().orElseThrow();
+            String name = nameSpan.text().toUpperCase().replace(' ', '_');
+            float energy = Float.parseFloat(row.get(row.size() - 1).text().replace(" - ", "").replace(" ", ""));
             assertEquals(QuarryFuel.valueOf(name).getEnergyValue(), energy, 0.001f, name);
         }
     }
