@@ -202,7 +202,7 @@ class QuarryOutputTest
     @Test
     void toolWithSilkTouch()
     {
-        ItemStack tool = QuarryOutput.toolFor(new QuarryUpgrades(0, 0, 0, false, 0, true, false));
+        ItemStack tool = QuarryOutput.toolFor(new QuarryUpgrades(0, 0, 0, false, 0, true, false, 0));
         assertEquals(1, tool.getEnchantmentLevel(Enchantment.SILK_TOUCH));
         assertEquals(0, tool.getEnchantmentLevel(Enchantment.FORTUNE));
     }
@@ -210,7 +210,7 @@ class QuarryOutputTest
     @Test
     void toolWithFortune()
     {
-        ItemStack tool = QuarryOutput.toolFor(new QuarryUpgrades(0, 0, 0, false, 3, false, false));
+        ItemStack tool = QuarryOutput.toolFor(new QuarryUpgrades(0, 0, 0, false, 3, false, false, 0));
         assertEquals(3, tool.getEnchantmentLevel(Enchantment.FORTUNE));
         assertEquals(0, tool.getEnchantmentLevel(Enchantment.SILK_TOUCH));
     }
@@ -218,7 +218,7 @@ class QuarryOutputTest
     @Test
     void silkTouchWinsOverFortune()
     {
-        ItemStack tool = QuarryOutput.toolFor(new QuarryUpgrades(0, 0, 0, false, 3, true, false));
+        ItemStack tool = QuarryOutput.toolFor(new QuarryUpgrades(0, 0, 0, false, 3, true, false, 0));
         assertEquals(1, tool.getEnchantmentLevel(Enchantment.SILK_TOUCH));
         assertEquals(0, tool.getEnchantmentLevel(Enchantment.FORTUNE));
     }
@@ -585,7 +585,7 @@ class QuarryOutputTest
 
     private QuarryOutput crafting()
     {
-        upgrades = new QuarryUpgrades(0, 0, 0, false, 0, false, true);
+        upgrades = new QuarryUpgrades(0, 0, 0, false, 0, false, true, 0);
         return newOutput(i -> i.getType().equals(Material.IRON_INGOT) ? new ItemStack(Material.IRON_BLOCK)
                 : new ItemStack(Material.AIR));
     }

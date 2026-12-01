@@ -217,7 +217,7 @@ public class Quarry extends BukkitRunnable
     private QuarryUpgrades currentUpgrades()
     {
         return new QuarryUpgrades(emeraldBlocks, diamondBlocks, goldBlocks, enderReplaceDirt, fortuneLevel, silkTouch,
-                craftStorageBlock);
+                craftStorageBlock, classicMode ? 0 : QuarryUpgrades.ENDER_PEARLS_REQUIRED);
     }
 
     private QuarryAccess access()
@@ -237,8 +237,16 @@ public class Quarry extends BukkitRunnable
         if (upgrades.emeraldBlocks() != emeraldBlocks || upgrades.diamondBlocks() != diamondBlocks
                 || (enderReplaceDirt != upgrades.netherStar()) || upgrades.goldBlocks() != goldBlocks
                 || upgrades.silkTouch() != silkTouch || upgrades.fortune() != fortuneLevel
-                || upgrades.craftingTable() != craftStorageBlock)
+                || upgrades.craftingTable() != craftStorageBlock || upgrades.ender() == classicMode)
         {
+            if (upgrades.ender() == classicMode)
+            {
+                // The ender pearls were added or taken away: switch mode and start the sweep again
+                classicMode = !upgrades.ender();
+                alerted = false;
+                resetMiningCursor();
+                platform.restart(); // recreate the platform with the new colours
+            }
             emeraldBlocks = upgrades.emeraldBlocks();
             diamondBlocks = upgrades.diamondBlocks();
             goldBlocks = upgrades.goldBlocks();
@@ -312,15 +320,6 @@ public class Quarry extends BukkitRunnable
     public Location getLocation()
     {
         return centreChestLocation;
-    }
-
-    public String toggleEnderMining()
-    {
-        alerted = false;
-        classicMode = !classicMode;
-        resetMiningCursor();
-        platform.restart(); // recreate the platform with the new colours
-        return Messages.getMiningModeToggled(classicMode);
     }
 
     public boolean isIn3x3(Block b)

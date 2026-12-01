@@ -104,9 +104,9 @@ public class PlayerClickHandler implements Listener
                 Quarries quarryList = QuarryCraft2.getInstance().getQuarryList();
                 if (quarryList.getQuarry(centreChest) != null)
                 {
-                    // Toggle Ender mining mode if quarry exists
+                    // Ender mining is an upgrade now (#26), so there is nothing to toggle
                     if (!quarryList.getQuarry(centreChest).isMarkedForDeletion())
-                        player.sendMessage(quarryList.getQuarry(centreChest).toggleEnderMining());
+                        player.sendMessage(Messages.getEnderIsAnUpgrade());
                     e.setCancelled(true);
                 }
                 else

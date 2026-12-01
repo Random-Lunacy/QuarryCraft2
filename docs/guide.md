@@ -37,6 +37,7 @@ Place an **upgrade chest** on one of the four redstone-block corners, then put t
 | Mining delay | Emerald blocks | 76 | Shorter wait between mining cycles |
 | Blocks per cycle | Diamond blocks | 36 | More blocks mined each cycle |
 | Efficiency | Gold blocks | 100 | Less energy used |
+| Ender mining | Ender pearls | 4 | Switches the quarry to ender mode (see below). Take the pearls out to go back to classic mode |
 | Ender dirt-fill | Nether star | 1 | In ender mode, mined blocks are replaced with dirt so you don't leave holes |
 
 ## Block filter
@@ -47,9 +48,9 @@ Place a **shulker box** on one of the four redstone corners and fill it with the
 
 | Action | Result |
 |---|---|
-| Sneak-left-click the centre chest | Create the quarry, or toggle classic/ender mode |
+| Sneak-left-click the centre chest | Create the quarry |
 | Sneak-right-click the centre chest, empty hand | View progress |
 | Left-click a diamond block, empty hand | Pause or resume |
 | Sneak-left-click a diamond block | Reset the mining level to the top |
 
-**Classic mode** mines everything. **Ender mode** skips stone, grass and dirt, so it is much faster, but uses 50× the energy.
+**Classic mode** mines everything. **Ender mode** skips stone, grass and dirt, so it is much faster, but uses 50× the energy. A quarry is in ender mode while its upgrade chests hold 4 ender pearls; removing them puts it back in classic mode, and either change restarts the sweep from the top.

@@ -3,6 +3,9 @@ package com.randomlunacy.quarrycraft2.quarry;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Chest;
+import org.bukkit.inventory.ItemStack;
+
+import com.randomlunacy.quarrycraft2.objects.Quarry;
 
 /** Builds quarry layouts in a mock world. East is +x, south is +z. */
 final class QuarryFixtures
@@ -12,6 +15,14 @@ final class QuarryFixtures
     }
 
     /** Centre chest, four diamond blocks, four redstone corners and the given number of iron bars in each direction. */
+    /** Puts the four ender pearls in an upgrade chest of the quarry built at (0, 100, 0) and lets it read them. */
+    static void switchToEnder(World w, Quarry quarry)
+    {
+        w.getBlockAt(1, 101, 1).setType(Material.CHEST);
+        ((Chest) w.getBlockAt(1, 101, 1).getState()).getInventory().addItem(new ItemStack(Material.ENDER_PEARL, 4));
+        quarry.calculateUpgrades();
+    }
+
     static Chest buildLayout(World w, int cx, int cy, int cz, int east, int west, int south, int north)
     {
         w.getBlockAt(cx, cy, cz).setType(Material.CHEST);

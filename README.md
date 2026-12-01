@@ -12,7 +12,7 @@ Based on the original [QuarryCraft](https://github.com/WarrenHood/QuarryCraft-Mi
 - Fuel it with coal, charcoal, redstone, blaze powder and more (see the [player guide](docs/guide.md#fuel)).
 - Upgrade mining speed, blocks per cycle and efficiency by placing blocks in an upgrade chest.
 - Filter unwanted blocks with a shulker box.
-- Two mining modes: classic (mines everything) and ender (skips stone, grass and dirt, but uses far more energy).
+- Two mining modes: classic (mines everything) and ender (skips stone, grass and dirt, but uses far more energy), unlocked by putting 4 ender pearls in an upgrade chest.
 - Optional [WorldGuard](https://enginehub.org/worldguard) and [GriefPrevention](https://github.com/GriefPrevention/GriefPrevention) support so quarries can't dig into protected land.
 - In-game guide book via `/qc2guide`.
 
