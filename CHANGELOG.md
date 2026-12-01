@@ -9,6 +9,8 @@
 - Ender mining is now an upgrade instead of a toggle: a quarry mines in ender mode while its upgrade chests hold 4 ender pearls, and in classic mode otherwise. Sneak-left-clicking the centre chest of an existing quarry no longer switches mode (#26).
 
 ### Fixed
+- Quarries are now saved per world in the plugin's data folder (`plugins/QuarryCraft2/quarries/<world>.txt`) instead of inside each world folder, and saved by writing a temporary file and moving it into place. Before, quarries in the nether, the End and other worlds were not saved on Paper 26.1+, where those worlds no longer have their own top-level folders. Quarries saved by earlier builds in the world folders are not migrated (#117, #73).
+- A quarry's unused fuel energy is now saved and restored, and quarries are saved every five minutes as well as on shutdown, so a crash no longer loses the energy or a stale paused state. Lines saved without the energy column still load (#2, #73).
 - The welcome message told players to type `/quarrycraft2 guide`, which is not a command; it now says `/qc2guide`.
 - WorldGuard and GriefPrevention are now checked when the quarry owner is offline, including when quarries load at server start. Before, an offline owner skipped both checks. The WorldGuard check asks once about the whole quarry box instead of testing every block, so it is much cheaper, and it covers the world's full height below the quarry instead of a fixed 20 to 100 (#77).
 - Quarry owners are now stored by UUID instead of player name, so a renamed player keeps their quarries. `quarries.txt` lines written by earlier builds (which hold a name) are skipped with a warning when loaded; there is no migration (#74).

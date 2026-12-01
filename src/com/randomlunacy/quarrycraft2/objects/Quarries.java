@@ -2,9 +2,12 @@ package com.randomlunacy.quarrycraft2.objects;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -76,18 +79,20 @@ public class Quarries
         return file.exists() && !file.isDirectory();
     }
 
-    // TODO: Update to store in plugin configuration folder rather than world folders
+    /** The quarries file for a world, in the plugin's data folder: independent of the server's world folder layout. */
+    private static File quarriesFile(World w)
+    {
+        String safeName = w.getName().replaceAll("[^A-Za-z0-9._-]", "_");
+        return new File(new File(QuarryCraft2.getInstance().getDataFolder(), "quarries"), safeName + ".txt");
+    }
+
     public void saveQuarries()
     {
         for (World w : Bukkit.getWorlds())
         {
             String wName = w.getName();
-            String fileSeparator = System.getProperty("file.separator");
-            File folder = new File(wName + fileSeparator + QuarryCraft2.PLUGIN_NAME);
-            folder.mkdir();
-            String path = wName + fileSeparator + QuarryCraft2.PLUGIN_NAME + fileSeparator + QUARRIES_FILE_NAME;
-            File quarryFile = new File(path);
-            quarryFile.delete();
+            File quarryFile = quarriesFile(w);
+            String path = quarryFile.getPath();
             String fileString = "";
             for (Quarry q : myQuarries)
             {
@@ -100,37 +105,36 @@ public class Quarries
                 int maxZ = q.getMaxZ();
                 fileString += quarryLoc.getWorld().getName() + ";" + quarryLoc.getBlockX() + ";" + quarryLoc.getBlockY() + ";"
                         + quarryLoc.getBlockZ() + ";" + minX + ";" + minZ + ";" + maxX + ";" + maxZ + ";" + q.isClassicMode()
-                        + ";" + q.getOwner() + ";" + q.isPaused() + "\n";
+                        + ";" + q.getOwner() + ";" + q.isPaused() + ";" + q.getStoredEnergy() + "\n";
             }
 
             try
             {
-                FileOutputStream fos = new FileOutputStream(path);
-                fos.write(fileString.getBytes());
-                fos.flush();
-                fos.close();
+                Files.createDirectories(quarryFile.getParentFile().toPath());
+                // Write beside the file and move it into place, so a failed write never loses the old file
+                Path temp = Files.createTempFile(quarryFile.getParentFile().toPath(), "quarries", ".tmp");
+                Files.write(temp, fileString.getBytes(StandardCharsets.UTF_8));
+                Files.move(temp, quarryFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
             catch (IOException e)
             {
-                Logger.logSevere("Failure writing to '" + path + "'': " + e);
+                Logger.logSevere("Failure writing to '" + path + "': " + e);
             }
         }
 
     }
 
-    // TODO: Update to store in plugin configuration folder rather than world folders
     private void loadQuarries()
     {
         for (World w : Bukkit.getWorlds())
         {
-            String wName = w.getName();
-            String fileSeparator = System.getProperty("file.separator");
-            String path = wName + fileSeparator + QuarryCraft2.PLUGIN_NAME + fileSeparator + QUARRIES_FILE_NAME;
+            String path = quarriesFile(w).getPath();
 
             if (!isFileExists(new File(path)))
             {
-                // No qc2-quarries.txt exists, create one.
+                // Nothing saved for this world yet
                 saveQuarries();
+                continue;
             }
             try
             {
@@ -170,11 +174,24 @@ public class Quarries
                         continue;
                     }
                     boolean isPaused = false;
-                    if (locString.length == 11)
+                    if (locString.length >= 11)
                         isPaused = locString[10].trim().equals("true");
+                    float storedEnergy = 0f;
+                    if (locString.length >= 12)
+                    {
+                        try
+                        {
+                            storedEnergy = Float.parseFloat(locString[11].trim());
+                        }
+                        catch (NumberFormatException e)
+                        {
+                            Logger.logSevere("Ignoring unreadable stored energy '" + locString[11].trim() + "' for quarry at "
+                                    + locString[0] + " " + x + "," + y + "," + z);
+                        }
+                    }
                     classicMode = locString[8].trim().contentEquals("true");
                     Location quarryLoc = new Location(Bukkit.getWorld(locString[0]), x, y, z);
-                    addQuarry(quarryLoc, minX, maxX, minZ, maxZ, classicMode, ownerId, isPaused);
+                    addQuarry(quarryLoc, minX, maxX, minZ, maxZ, classicMode, ownerId, isPaused, storedEnergy);
 
                 }
                 while (currentCoords != null);
@@ -182,7 +199,7 @@ public class Quarries
             }
             catch (IOException e)
             {
-                Logger.logSevere("Failure reading from '" + path + "'': " + e);
+                Logger.logSevere("Failure reading from '" + path + "': " + e);
             }
         }
     }
@@ -204,6 +221,12 @@ public class Quarries
     public boolean addQuarry(Location centreChestLocation, int minX, int maxX, int minZ, int maxZ, boolean mode, UUID owner,
             boolean paused)
     {
+        return addQuarry(centreChestLocation, minX, maxX, minZ, maxZ, mode, owner, paused, 0f);
+    }
+
+    public boolean addQuarry(Location centreChestLocation, int minX, int maxX, int minZ, int maxZ, boolean mode, UUID owner,
+            boolean paused, float storedEnergy)
+    {
         if (centreChestLocation.getWorld().getBlockAt(centreChestLocation).getType().equals(Material.CHEST))
         {
             Quarry quarry = new Quarry((Chest) centreChestLocation.getWorld().getBlockAt(centreChestLocation).getState(), minX,
@@ -213,6 +236,7 @@ public class Quarries
                 return false;
             }
             quarry.setPaused(paused);
+            quarry.setStoredEnergy(storedEnergy);
             myQuarries.add(quarry);
             quarry.runTaskTimer(QuarryCraft2.getInstance(), 0, 0);
             return true;
