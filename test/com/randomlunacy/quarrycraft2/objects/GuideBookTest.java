@@ -30,6 +30,7 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 class GuideBookTest
 {
     private ServerMock server;
+    private QuarryCraft2 plugin;
     private PlayerMock player;
     private List<BookPage> lastPages;
     private int builds;
@@ -38,7 +39,7 @@ class GuideBookTest
     void setUp()
     {
         server = MockBukkit.mock();
-        MockBukkit.load(QuarryCraft2.class);
+        plugin = MockBukkit.load(QuarryCraft2.class);
         player = server.addPlayer("Reader");
         while (player.nextMessage() != null)
         {
@@ -137,6 +138,16 @@ class GuideBookTest
         guide.giveGuideBook(server.addPlayer("Second"));
         assertEquals(2, builds);
         assertEquals(1, reads[0]);
+    }
+
+    @Test
+    void theGuideIconsOptionTurnsIconsOffEvenOnPaper() throws java.io.IOException
+    {
+        assertTrue(GuideBook.iconsEnabled(), "the test server is Paper and the option defaults to on");
+        java.nio.file.Path file = new java.io.File(plugin.getDataFolder(), "config.yml").toPath();
+        java.nio.file.Files.writeString(file, java.nio.file.Files.readString(file) + "\nguide-icons: false\n");
+        QuarryCraft2.getInstance().getMainConfig().reload();
+        assertTrue(!GuideBook.iconsEnabled());
     }
 
     @Test

@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Changed
-- On Paper the in-game guide also shows item icons beside the fuels, upgrades and build blocks; on Spigot it shows the same text without them. The guide marks an icon with `<!--icon:item/coal-->`, which is invisible on GitHub (#75).
+- On Paper the in-game guide also shows item icons beside the fuels, upgrades and build blocks; on Spigot it shows the same text without them. The guide marks an icon with `<!--icon:item/coal-->`, which is invisible on GitHub. The hidden option `guide-icons: false` gives the plain book on Paper too (#75).
 - The in-game guide (`/qc2guide`) is now generated from `docs/guide.md`, so it covers the whole plugin: fuels, every upgrade (including Silk Touch, Fortune and the crafting table), the block filter, pausing and the platform colours. It has a clickable contents page, section headings and links back to the contents. Before, it stopped after the fuel page and had a placeholder author line (#75).
 - Ender mining is now an upgrade instead of a toggle: a quarry mines in ender mode while its upgrade chests hold 4 ender pearls, and in classic mode otherwise. Sneak-left-clicking the centre chest of an existing quarry no longer switches mode (#26).
 

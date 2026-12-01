@@ -38,6 +38,7 @@ public class MainConfiguration extends Configuration
     private int maxQuarryLength;
     private boolean doWelcomeMessage;
     private long guideBookCooldown;
+    private boolean guideIcons;
 
     private boolean doWorldGuardProtection;
     private boolean doGriefPreventionProtection;
@@ -59,6 +60,10 @@ public class MainConfiguration extends Configuration
         this.guideBookCooldown = this.config.getLong("guide-book-cooldown", 300000);
         this.doWorldGuardProtection = this.config.getBoolean("worldguard-enabled", this.config.getBoolean("wordlguard-enabled", true));
         this.doGriefPreventionProtection = this.config.getBoolean("griefprevention-enabled", this.config.getBoolean("greifprevention-enabled", true));
+
+
+        // Hidden option: false gives the plain text guide book that Spigot servers get, even on Paper
+        this.guideIcons = this.config.getBoolean("guide-icons", true);
 
         buildPlantMaterialList();
     }
@@ -100,6 +105,12 @@ public class MainConfiguration extends Configuration
     public int getMaxQuarryLength()
     {
         return maxQuarryLength;
+    }
+
+    /** Whether the guide book may show item icons (on Paper). */
+    public boolean isGuideIconsEnabled()
+    {
+        return guideIcons;
     }
 
     public boolean isWelcomeMessageEnabled()

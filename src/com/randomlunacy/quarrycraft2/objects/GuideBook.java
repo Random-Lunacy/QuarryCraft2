@@ -39,7 +39,7 @@ public class GuideBook
 
     public GuideBook()
     {
-        this(GuideBook::readPackagedGuide, AdventureSupport::available);
+        this(GuideBook::readPackagedGuide, GuideBook::iconsEnabled);
     }
 
     /**
@@ -50,6 +50,12 @@ public class GuideBook
     {
         this.source = source;
         this.icons = icons;
+    }
+
+    /** Icons need Paper's Adventure, and the server owner can switch them off with the hidden {@code guide-icons} option. */
+    static boolean iconsEnabled()
+    {
+        return AdventureSupport.available() && QuarryCraft2.getInstance().getMainConfig().isGuideIconsEnabled();
     }
 
     private static String readPackagedGuide()
