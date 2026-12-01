@@ -49,15 +49,15 @@ class GuideMarkdownTest
                 .get(0);
         assertEquals(2, s.blocks().size(), "the header and separator rows are dropped");
         assertEquals(new Span("Coal", Style.BOLD), s.blocks().get(0).get(0));
-        assertEquals("Coal - 50", plain(s.blocks().get(0)));
-        assertEquals("Redstone - 100", plain(s.blocks().get(1)));
+        assertEquals("Coal: 50", plain(s.blocks().get(0)));
+        assertEquals("Redstone: 100", plain(s.blocks().get(1)));
     }
 
     @Test
     void aWideTableRowJoinsAllTheOtherCells()
     {
         Section s = GuideMarkdown.parse("# T\n## S\n| A | B | C |\n|---|---|---|\n| x | y | z |\n").sections().get(0);
-        assertEquals("x - y - z", plain(s.blocks().get(0)));
+        assertEquals("x: y - z", plain(s.blocks().get(0)));
     }
 
     @Test
@@ -90,7 +90,15 @@ class GuideMarkdownTest
         List<Span> block = GuideMarkdown.parse("# T\n## S\n<!--icon:item/coal--> Coal and <!-- icon:block/gold_block -->gold\n").sections()
                 .get(0).blocks().get(0);
         assertEquals(List.of(new Span("item/coal", Style.ICON), new Span(" Coal and ", Style.PLAIN),
-                new Span("block/gold_block", Style.ICON), new Span("gold", Style.PLAIN)), block);
+                new Span("block/gold_block", Style.ICON), new Span(" gold", Style.PLAIN)), block);
+    }
+
+    @Test
+    void aSpaceIsAddedAfterAnIconThatIsRunIntoTheText()
+    {
+        List<Span> block = GuideMarkdown.parse("# T\n## S\n<!--icon:item/coal-->Coal <!--icon:item/coal--> spaced\n").sections().get(0).blocks().get(0);
+        assertEquals(List.of(new Span("item/coal", Style.ICON), new Span(" Coal ", Style.PLAIN), new Span("item/coal", Style.ICON),
+                new Span(" spaced", Style.PLAIN)), block);
     }
 
     @Test
@@ -99,8 +107,8 @@ class GuideMarkdownTest
         List<Span> row = GuideMarkdown.parse("# T\n## S\n| A | B |\n|---|---|\n| <!--icon:item/coal-->Coal | 50 |\n").sections().get(0)
                 .blocks().get(0);
         assertEquals(new Span("item/coal", Style.ICON), row.get(0));
-        assertEquals(new Span("Coal", Style.BOLD), row.get(1));
-        assertEquals("item/coalCoal - 50", plain(row));
+        assertEquals(new Span(" Coal", Style.BOLD), row.get(1), "a space is added after the icon, in the name's style");
+        assertEquals("item/coal Coal: 50", plain(row));
     }
 
     @Test
@@ -185,8 +193,8 @@ class GuideMarkdownTest
         for (List<Span> row : fuel.blocks())
         {
             Span nameSpan = row.stream().filter(s -> s.style() == Style.BOLD).findFirst().orElseThrow();
-            String name = nameSpan.text().toUpperCase().replace(' ', '_');
-            float energy = Float.parseFloat(row.get(row.size() - 1).text().replace(" - ", "").replace(" ", ""));
+            String name = nameSpan.text().strip().toUpperCase().replace(' ', '_');
+            float energy = Float.parseFloat(row.get(row.size() - 1).text().replace(":", "").replace(" ", ""));
             assertEquals(QuarryFuel.valueOf(name).getEnergyValue(), energy, 0.001f, name);
         }
     }

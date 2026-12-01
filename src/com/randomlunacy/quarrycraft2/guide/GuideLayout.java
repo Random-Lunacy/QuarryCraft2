@@ -10,8 +10,8 @@ public final class GuideLayout
 {
     /** The width of a line in a written book, in pixels. */
     public static final int LINE_WIDTH = 114;
-    /** Text is wrapped a little short of the full width: the client wraps a line that is even a pixel over. */
-    public static final int WRAP_WIDTH = LINE_WIDTH - 2;
+    /** Text is wrapped a pixel short of the full width, in case the client wraps a line that is exactly full. */
+    public static final int WRAP_WIDTH = LINE_WIDTH - 1;
     /** The width of an inline icon: the 8 px sprite and the 1 px gap. */
     public static final int ICON_WIDTH = 9;
 

@@ -120,7 +120,7 @@ public final class GuideMarkdown
         paragraph.setLength(0);
     }
 
-    /** The first cell in bold, then the other cells after a dash. */
+    /** The first cell in bold, then a colon and the other cells separated by dashes. */
     private static List<Span> tableRow(String line)
     {
         String body = line.strip();
@@ -133,12 +133,15 @@ public final class GuideMarkdown
         List<Span> spans = new ArrayList<>();
         for (Span s : inline(cells[0].strip()))
             spans.add(s.style() == Style.PLAIN ? new Span(s.text(), Style.BOLD) : s);
+        boolean first = true;
         for (int i = 1; i < cells.length; i++)
         {
             String cell = cells[i].strip();
             if (cell.isEmpty())
                 continue;
-            spans.add(new Span(" - ", Style.PLAIN));
+            // "Coal: 50", then " - " between any further cells; the colon is narrower, which keeps rows on one line
+            spans.add(new Span(first ? ": " : " - ", Style.PLAIN));
+            first = false;
             spans.addAll(inline(cell));
         }
         return merge(spans);
@@ -158,7 +161,12 @@ public final class GuideMarkdown
             else if (m.group(2) != null)
                 spans.add(new Span(m.group(2), Style.CODE));
             else
+            {
                 spans.add(new Span(m.group(3), Style.ICON));
+                // An icon is followed by a space even if the guide runs it straight into the text
+                if (m.end() < text.length() && !Character.isWhitespace(text.charAt(m.end())))
+                    spans.add(new Span(" ", Style.PLAIN));
+            }
             last = m.end();
         }
         if (last < text.length())
