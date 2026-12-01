@@ -155,6 +155,27 @@ class GuideMarkdownTest
         assertTrue(doc.sections().stream().noneMatch(s -> s.blocks().isEmpty()));
     }
 
+    /** The sprites that rendered correctly in a real client (#75). Anything else, such as block/chest, shows as the missing-texture square. */
+    private static final java.util.Set<String> VERIFIED_SPRITES = java.util.Set.of("item/coal", "item/charcoal", "item/redstone",
+            "item/ender_pearl", "item/nether_star", "item/blaze_rod", "item/blaze_powder", "item/enchanted_book", "item/diamond",
+            "item/emerald", "block/diamond_block", "block/redstone_block", "block/coal_block", "block/emerald_block",
+            "block/gold_block", "block/iron_bars", "block/crafting_table_front");
+
+    @Test
+    void theShippedGuideOnlyUsesIconsThatWereVerifiedInAClient() throws IOException
+    {
+        int icons = 0;
+        for (Section section : GuideMarkdown.parse(shippedGuide()).sections())
+            for (List<Span> block : section.blocks())
+                for (Span span : block)
+                    if (span.style() == Style.ICON)
+                    {
+                        icons++;
+                        assertTrue(VERIFIED_SPRITES.contains(span.text()), span.text() + " was not checked in a client");
+                    }
+        assertTrue(icons > 10, "the guide has its icons: " + icons);
+    }
+
     @Test
     void theFuelTableMatchesTheCode() throws IOException
     {

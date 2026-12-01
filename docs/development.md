@@ -33,9 +33,14 @@ The in-game guide book (`/qc2guide`) is generated from `docs/guide.md`, which Ma
 | `GuideMarkdown` | Reads the guide's markdown (title, `##` sections, lists, tables, bold, code) into sections of styled text. Text between `<!-- book:skip -->` and `<!-- /book:skip -->` is left out of the book. |
 | `GuideLayout`, `FontWidths` | Wraps text to the 114 px line of a book page using Minecraft's default font widths. |
 | `GuidePaginator` | Fits the lines onto 14-line pages, starts each section on a new page, and works out the page numbers for the contents. |
-| `GuideBookRenderer` | Turns the pages into coloured book components: title page, clickable contents, back-to-contents links. |
+| `GuideBookRenderer` | Turns the pages into a neutral model of runs of text and icons: title page, clickable contents, back-to-contents links. |
+| `BungeePages`, `AdventurePages`, `AdventureSupport` | Turn that model into book components. `BungeePages` works on any Spigot or Paper server and leaves icons out. `AdventurePages` is used when `AdventureSupport` finds Adventure (Paper) and adds inline item icons. |
 
 `objects/GuideBook.java` builds the book once and gives it out, with the cooldown. A unit test checks the fuel table in the guide against `QuarryFuel`, so the two cannot drift apart.
+
+Icons are written in the guide as an invisible HTML comment before the text, for example `<!--icon:item/coal-->Coal` or `<!--icon:block/gold_block-->`. Item sprites (`item/...`) come from the items atlas and block sprites (`block/...`) from the blocks atlas, and a sprite must exist as a flat texture: `block/chest` and `item/<block>` names show as the missing-texture square. The icon is drawn white because book text is black and would tint it to a silhouette.
+
+`paper-api` is a compile dependency (`provided`) only so `AdventurePages` can use Adventure's sprite components. Everything else must stay on the Spigot API, and nothing outside `AdventurePages` may refer to Adventure, so the plugin still loads on a Spigot server (where the book is text only).
 
 Most of these take plain values (coordinates, booleans, suppliers) so the tests do not need a server. Where MockBukkit lacks something, the class takes it as an injectable function: `Block.isPassable()` (in `FluidSealer` and `QuarryMiner`), chunk tickets (`ChunkTickets`) and the storage-block recipe lookup (`QuarryOutput`). The production constructors use the real thing; the package-private ones are for tests. MockBukkit also returns no block drops, so what a mined block drops is only checked on a live server.
 
