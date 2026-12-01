@@ -3,6 +3,7 @@ package com.randomlunacy.quarrycraft2.objects;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 import com.randomlunacy.quarrycraft2.QuarryCraft2;
 import com.randomlunacy.quarrycraft2.quarry.FluidSealer;
@@ -43,7 +44,7 @@ public class Quarry extends BukkitRunnable
     int blocksPerTick = 1;
     int miningDelay = 20;
     int counter = 0;
-    String owner;
+    UUID owner;
     boolean paused;
 
     int emeraldBlocks = 0;
@@ -66,7 +67,7 @@ public class Quarry extends BukkitRunnable
 
     // TODO: Add command to let other players use quarry
 
-    public Quarry(Chest centreChest, String owner)
+    public Quarry(Chest centreChest, UUID owner)
     {
         this.owner = owner;
         this.centreChest = centreChest;
@@ -119,7 +120,7 @@ public class Quarry extends BukkitRunnable
         paused = false;
     }
 
-    public Quarry(Chest centreChest, int minX, int maxX, int minZ, int maxZ, boolean mode, String owner)
+    public Quarry(Chest centreChest, int minX, int maxX, int minZ, int maxZ, boolean mode, UUID owner)
     {
         this(centreChest, owner);
         classicMode = mode;
@@ -160,7 +161,7 @@ public class Quarry extends BukkitRunnable
 
     public boolean isOwner(Player p)
     {
-        return (owner != null) && p.getName().equals(owner);
+        return (owner != null) && p.getUniqueId().equals(owner);
     }
 
     /** True if the given position is within the zone around this quarry where pistons are not allowed. */
@@ -646,7 +647,7 @@ public class Quarry extends BukkitRunnable
         return world;
     }
 
-    public String getOwner()
+    public UUID getOwner()
     {
         return owner;
     }

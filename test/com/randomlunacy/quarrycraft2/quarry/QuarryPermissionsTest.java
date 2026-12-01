@@ -1,5 +1,6 @@
 package com.randomlunacy.quarrycraft2.quarry;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,7 +37,7 @@ class QuarryPermissionsTest
         Chest chest = QuarryFixtures.buildLayout(world, 0, 100, 0, 2, 2, 2, 2);
         owner = server.addPlayer("NepoKama");
         other = server.addPlayer("Someone");
-        quarry = new Quarry(chest, "NepoKama");
+        quarry = new Quarry(chest, owner.getUniqueId());
     }
 
     @AfterEach
@@ -62,6 +63,14 @@ class QuarryPermissionsTest
         assertTrue(quarry.canBreak(at(1, 100, 1), owner));
         assertFalse(quarry.canBreak(at(0, 99, 0), owner));
         assertTrue(quarry.canInteractAt(at(1, 100, 1), owner));
+    }
+
+    @Test
+    void ownershipIsTheStoredUuid()
+    {
+        assertTrue(quarry.isOwner(owner));
+        assertFalse(quarry.isOwner(other));
+        assertEquals(owner.getUniqueId(), quarry.getOwner());
     }
 
     @Test

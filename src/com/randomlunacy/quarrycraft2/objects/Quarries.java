@@ -7,6 +7,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import com.randomlunacy.quarrycraft2.QuarryCraft2;
 import com.randomlunacy.quarrycraft2.utils.Logger;
@@ -144,7 +145,7 @@ public class Quarries
                 int x;
                 int y;
                 int z;
-                String ownerName;
+                UUID ownerId;
                 do
                 {
                     currentCoords = inFile.readLine();
@@ -158,13 +159,22 @@ public class Quarries
                     minZ = Integer.parseInt(locString[5]);
                     maxX = Integer.parseInt(locString[6]);
                     maxZ = Integer.parseInt(locString[7]);
-                    ownerName = locString[9].trim();
+                    try
+                    {
+                        ownerId = UUID.fromString(locString[9].trim());
+                    }
+                    catch (IllegalArgumentException e)
+                    {
+                        Logger.logSevere("Skipping quarry at " + locString[0] + " " + x + "," + y + "," + z
+                                + ": owner '" + locString[9].trim() + "' is not a UUID");
+                        continue;
+                    }
                     boolean isPaused = false;
                     if (locString.length == 11)
                         isPaused = locString[10].trim().equals("true");
                     classicMode = locString[8].trim().contentEquals("true");
                     Location quarryLoc = new Location(Bukkit.getWorld(locString[0]), x, y, z);
-                    addQuarry(quarryLoc, minX, maxX, minZ, maxZ, classicMode, ownerName, isPaused);
+                    addQuarry(quarryLoc, minX, maxX, minZ, maxZ, classicMode, ownerId, isPaused);
 
                 }
                 while (currentCoords != null);
@@ -177,11 +187,11 @@ public class Quarries
         }
     }
 
-    public boolean addQuarry(Chest centreChest, String name)
+    public boolean addQuarry(Chest centreChest, UUID owner)
     {
         if (getQuarry(centreChest) == null)
         {
-            Quarry quarry = new Quarry(centreChest, name);
+            Quarry quarry = new Quarry(centreChest, owner);
             if (quarryIntersects(quarry))
                 return false;
             myQuarries.add(quarry);
@@ -191,13 +201,13 @@ public class Quarries
         return false;
     }
 
-    public boolean addQuarry(Location centreChestLocation, int minX, int maxX, int minZ, int maxZ, boolean mode, String name,
+    public boolean addQuarry(Location centreChestLocation, int minX, int maxX, int minZ, int maxZ, boolean mode, UUID owner,
             boolean paused)
     {
         if (centreChestLocation.getWorld().getBlockAt(centreChestLocation).getType().equals(Material.CHEST))
         {
             Quarry quarry = new Quarry((Chest) centreChestLocation.getWorld().getBlockAt(centreChestLocation).getState(), minX,
-                    maxX, minZ, maxZ, mode, name);
+                    maxX, minZ, maxZ, mode, owner);
             if (quarryIntersects(quarry))
             {
                 return false;

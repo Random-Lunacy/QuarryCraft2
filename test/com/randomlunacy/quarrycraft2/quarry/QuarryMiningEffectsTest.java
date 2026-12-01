@@ -44,7 +44,7 @@ class QuarryMiningEffectsTest
         drain();
         chest = QuarryFixtures.buildLayout(world, 0, 100, 0, 0, 0, 0, 0);
         centre = chest.getLocation();
-        quarry = new Quarry(chest, "Owner");
+        quarry = new Quarry(chest, owner.getUniqueId());
     }
 
     @AfterEach

@@ -4,6 +4,8 @@ import com.randomlunacy.quarrycraft2.QuarryCraft2;
 import com.sk89q.worldguard.bukkit.ProtectionQuery;
 import com.sk89q.worldguard.bukkit.WorldGuardPlugin;
 
+import java.util.UUID;
+
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
@@ -25,7 +27,7 @@ public class WorldGuardHandler
         return (WorldGuardPlugin) plugin;
     }
 
-    public static boolean doWGProtection(World world, int minX, int maxX, int minZ, int maxZ, String owner)
+    public static boolean doWGProtection(World world, int minX, int maxX, int minZ, int maxZ, UUID owner)
     {
         if (Bukkit.getPlayer(owner) == null)
         {

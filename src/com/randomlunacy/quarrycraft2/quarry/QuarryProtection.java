@@ -3,6 +3,8 @@ package com.randomlunacy.quarrycraft2.quarry;
 import com.randomlunacy.quarrycraft2.handlers.GriefPreventionHandler;
 import com.randomlunacy.quarrycraft2.handlers.WorldGuardHandler;
 
+import java.util.UUID;
+
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -18,7 +20,7 @@ public final class QuarryProtection
     {
     }
 
-    public static boolean worldGuardAllows(World world, QuarryBounds bounds, String owner)
+    public static boolean worldGuardAllows(World world, QuarryBounds bounds, UUID owner)
     {
         if (Bukkit.getPluginManager().getPlugin("WorldGuard") == null)
             return true;
@@ -31,7 +33,7 @@ public final class QuarryProtection
     /**
      * @param y the platform layer, one block below the centre chest
      */
-    public static boolean griefPreventionAllows(World world, QuarryBounds bounds, int y, String owner)
+    public static boolean griefPreventionAllows(World world, QuarryBounds bounds, int y, UUID owner)
     {
         if (Bukkit.getPluginManager().getPlugin("GriefPrevention") == null)
             return true;

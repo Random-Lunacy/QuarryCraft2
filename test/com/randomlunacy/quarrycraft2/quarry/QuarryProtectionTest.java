@@ -35,22 +35,22 @@ class QuarryProtectionTest
     @Test
     void worldGuardAllowsWhenItIsNotInstalled()
     {
-        server.addPlayer("Owner");
-        assertTrue(QuarryProtection.worldGuardAllows(world, bounds, "Owner"));
+        var owner = server.addPlayer("Owner");
+        assertTrue(QuarryProtection.worldGuardAllows(world, bounds, owner.getUniqueId()));
     }
 
     @Test
     void griefPreventionAllowsWhenItIsNotInstalled()
     {
-        server.addPlayer("Owner");
-        assertTrue(QuarryProtection.griefPreventionAllows(world, bounds, 99, "Owner"));
+        var owner = server.addPlayer("Owner");
+        assertTrue(QuarryProtection.griefPreventionAllows(world, bounds, 99, owner.getUniqueId()));
     }
 
     @Test
     void checksAreSkippedWhenTheOwnerIsOffline()
     {
         // Known limitation, see #77: with the owner offline nothing is checked
-        assertTrue(QuarryProtection.worldGuardAllows(world, bounds, "Nobody"));
-        assertTrue(QuarryProtection.griefPreventionAllows(world, bounds, 99, "Nobody"));
+        assertTrue(QuarryProtection.worldGuardAllows(world, bounds, java.util.UUID.randomUUID()));
+        assertTrue(QuarryProtection.griefPreventionAllows(world, bounds, 99, java.util.UUID.randomUUID()));
     }
 }

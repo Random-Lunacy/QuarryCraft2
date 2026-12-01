@@ -140,7 +140,7 @@ public class PlayerClickHandler implements Listener
         }
 
         // Try to Create Quarry
-        if (quarryList.addQuarry(centreChest, player.getName()))
+        if (quarryList.addQuarry(centreChest, player.getUniqueId()))
         {
             if (!quarryList.getQuarry(centreChest).isMarkedForDeletion())
                 // Create successful
