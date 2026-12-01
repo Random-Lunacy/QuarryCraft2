@@ -122,6 +122,20 @@ class QuarryMiningEffectsTest
     }
 
     @Test
+    void resettingTheCursorLetsTheOwnerHearAboutTheFinishAgain()
+    {
+        for (int y = world.getMinHeight(); y <= 97; y++)
+            for (int x = -1; x <= 1; x++)
+                for (int z = -1; z <= 1; z++)
+                    world.getBlockAt(x, y, z).setType(Material.AIR);
+        quarry.mineNextBlock();
+        assertEquals(plain(Messages.getFinished(centre)), plain(owner.nextMessage()));
+        quarry.resetMiningCursor();
+        quarry.mineNextBlock();
+        assertEquals(plain(Messages.getFinished(centre)), plain(owner.nextMessage()));
+    }
+
+    @Test
     void whenNothingIsLeftTheOwnerIsToldItIsFinishedOnce()
     {
         // The mock world has a ground layer; clear the shaft below the quarry so there is really nothing to mine
