@@ -9,7 +9,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import com.randomlunacy.quarrycraft2.QuarryCraft2;
@@ -26,11 +28,14 @@ public class Quarries
 {
     private static final String QUARRIES_FILE_NAME = "quarries.txt";
     private List<Quarry> myQuarries;
+    /** Names of the worlds whose quarries have been read from disk; only these are saved. */
+    private final Set<String> loadedWorlds = new HashSet<>();
 
     public Quarries()
     {
         myQuarries = new ArrayList<>();
-        loadQuarries();
+        for (World w : Bukkit.getWorlds())
+            loadWorld(w);
     }
 
     public List<Quarry> getQuarries()
@@ -86,9 +91,18 @@ public class Quarries
         return new File(new File(QuarryCraft2.getInstance().getDataFolder(), "quarries"), safeName + ".txt");
     }
 
+    /** Saves every world whose quarries have been loaded; others are left alone so their files are never overwritten. */
     public void saveQuarries()
     {
         for (World w : Bukkit.getWorlds())
+        {
+            if (loadedWorlds.contains(w.getName()))
+                saveWorld(w);
+        }
+    }
+
+    private void saveWorld(World w)
+    {
         {
             String wName = w.getName();
             File quarryFile = quarriesFile(w);
@@ -124,17 +138,19 @@ public class Quarries
 
     }
 
-    private void loadQuarries()
+    /** Loads a world's quarries, once; later calls for the same world (for example a repeated WorldLoadEvent) do nothing. */
+    public void loadWorld(World w)
     {
-        for (World w : Bukkit.getWorlds())
+        if (loadedWorlds.contains(w.getName()))
+            return;
         {
             String path = quarriesFile(w).getPath();
 
             if (!isFileExists(new File(path)))
             {
                 // Nothing saved for this world yet
-                saveQuarries();
-                continue;
+                loadedWorlds.add(w.getName());
+                return;
             }
             try
             {
@@ -190,18 +206,37 @@ public class Quarries
                         }
                     }
                     classicMode = locString[8].trim().contentEquals("true");
-                    Location quarryLoc = new Location(Bukkit.getWorld(locString[0]), x, y, z);
+                    Location quarryLoc = new Location(w, x, y, z);
                     addQuarry(quarryLoc, minX, maxX, minZ, maxZ, classicMode, ownerId, isPaused, storedEnergy);
 
                 }
                 while (currentCoords != null);
                 inFile.close();
+                loadedWorlds.add(w.getName());
             }
             catch (IOException e)
             {
                 Logger.logSevere("Failure reading from '" + path + "': " + e);
             }
         }
+    }
+
+    /** Saves a world's quarries and stops them, for when the world unloads; its file is read again if it loads later. */
+    public void unloadWorld(World w)
+    {
+        if (!loadedWorlds.contains(w.getName()))
+            return;
+        saveWorld(w);
+        for (Quarry q : new ArrayList<>(myQuarries))
+        {
+            if (q.getLocation().getWorld().getName().equals(w.getName()))
+            {
+                q.cancel();
+                q.releaseResources();
+                myQuarries.remove(q);
+            }
+        }
+        loadedWorlds.remove(w.getName());
     }
 
     public boolean addQuarry(Chest centreChest, UUID owner)

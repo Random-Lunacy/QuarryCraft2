@@ -33,6 +33,8 @@ class QuarriesStorageTest
         MockBukkit.load(QuarryCraft2.class);
         world = server.addSimpleWorld("world_nether");
         owner = server.addPlayer("Owner");
+        // The mock server does not fire WorldLoadEvent for worlds added here
+        QuarryCraft2.getInstance().getQuarryList().loadWorld(world);
     }
 
     @AfterEach
@@ -87,5 +89,65 @@ class QuarriesStorageTest
         assertEquals(1, reloaded.getQuarries().size());
         assertEquals(0f, reloaded.getQuarries().get(0).getStoredEnergy());
         reloaded.getQuarries().forEach(Quarry::cancel);
+    }
+
+    private void writeFileFor(String worldName, String owner) throws Exception
+    {
+        File f = new File(new File(QuarryCraft2.getInstance().getDataFolder(), "quarries"), worldName + ".txt");
+        Files.createDirectories(f.getParentFile().toPath());
+        Files.writeString(f.toPath(), worldName + ";0;100;0;-1;-1;1;1;true;" + owner + ";false;0.0\n");
+    }
+
+    @Test
+    void aWorldLoadedAfterStartupHasItsQuarriesLoaded() throws Exception
+    {
+        World late = server.addSimpleWorld("late");
+        QuarryFixtures.buildLayout(late, 0, 100, 0, 0, 0, 0, 0);
+        writeFileFor("late", owner.getUniqueId().toString());
+        Quarries list = QuarryCraft2.getInstance().getQuarryList();
+        assertEquals(0, list.getQuarries().size());
+        list.loadWorld(late);
+        assertEquals(1, list.getQuarries().size());
+        list.loadWorld(late);
+        assertEquals(1, list.getQuarries().size(), "loading twice does not duplicate");
+        list.getQuarries().forEach(Quarry::cancel);
+    }
+
+    @Test
+    void aSaveBeforeAWorldIsLoadedDoesNotOverwriteItsFile() throws Exception
+    {
+        World late = server.addSimpleWorld("late2");
+        writeFileFor("late2", owner.getUniqueId().toString());
+        QuarryCraft2.getInstance().getQuarryList().saveQuarries();
+        File f = new File(new File(QuarryCraft2.getInstance().getDataFolder(), "quarries"), "late2.txt");
+        assertTrue(Files.readString(f.toPath()).startsWith("late2;0;100;0;"), "file kept for " + late.getName());
+    }
+
+    @Test
+    void unloadingAWorldSavesAndStopsItsQuarriesAndTheFileIsReadAgainOnReload() throws Exception
+    {
+        Chest chest = QuarryFixtures.buildLayout(world, 0, 100, 0, 0, 0, 0, 0);
+        Quarries list = QuarryCraft2.getInstance().getQuarryList();
+        list.addQuarry(chest, owner.getUniqueId());
+        list.unloadWorld(world);
+        assertEquals(0, list.getQuarries().size());
+        assertTrue(file().isFile());
+        list.loadWorld(world);
+        assertEquals(1, list.getQuarries().size());
+        list.getQuarries().forEach(Quarry::cancel);
+    }
+
+    @Test
+    void theWorldLoadEventLoadsTheQuarriesOnTheNextTick() throws Exception
+    {
+        World late = server.addSimpleWorld("late3");
+        QuarryFixtures.buildLayout(late, 0, 100, 0, 0, 0, 0, 0);
+        writeFileFor("late3", owner.getUniqueId().toString());
+        Quarries list = QuarryCraft2.getInstance().getQuarryList();
+        server.getPluginManager().callEvent(new org.bukkit.event.world.WorldLoadEvent(late));
+        assertEquals(0, list.getQuarries().size(), "not until the next tick");
+        server.getScheduler().performOneTick();
+        assertEquals(1, list.getQuarries().size());
+        list.getQuarries().forEach(Quarry::cancel);
     }
 }

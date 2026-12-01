@@ -6,6 +6,7 @@ import com.randomlunacy.quarrycraft2.config.MainConfiguration;
 import com.randomlunacy.quarrycraft2.listeners.BlockPistonListener;
 import com.randomlunacy.quarrycraft2.listeners.PlayerClickHandler;
 import com.randomlunacy.quarrycraft2.listeners.PlayerJoinListener;
+import com.randomlunacy.quarrycraft2.listeners.WorldListener;
 import com.randomlunacy.quarrycraft2.objects.Quarries;
 import com.randomlunacy.quarrycraft2.quarry.ChunkTickets;
 import com.randomlunacy.quarrycraft2.tasks.QuarryCleaner;
@@ -101,6 +102,7 @@ public class QuarryCraft2 extends JavaPlugin
         this.getServer().getPluginManager().registerEvents(new PlayerJoinListener(), this);
         this.getServer().getPluginManager().registerEvents(new BlockPistonListener(), this);
         this.getServer().getPluginManager().registerEvents(new PlayerClickHandler(), this);
+        this.getServer().getPluginManager().registerEvents(new WorldListener(), this);
     }
 
     private void setupTasks()
