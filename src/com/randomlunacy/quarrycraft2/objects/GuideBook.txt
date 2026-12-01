@@ -86,7 +86,7 @@ place a shulker box on one of the 4 redstone corners. Then place blocks which yo
 
 --
     Mining Modes
-Sneak-lef click your center chest with an empty hand to toggle between classic and ender mode. Classic mode mines everything. Ender mode ignores stone, grass and dirt, which is a lot faster, but uses 50x energy. 
+Put 4 ender pearls in an upgrade chest to switch to ender mode. Take them out to go back to classic mode. Classic mode mines everything. Ender mode ignores stone, grass and dirt, which is a lot faster, but uses 50x energy. 
 
 --
    Pausing the Quarry
