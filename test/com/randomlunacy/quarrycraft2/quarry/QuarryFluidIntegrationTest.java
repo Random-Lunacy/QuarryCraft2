@@ -95,7 +95,7 @@ class QuarryFluidIntegrationTest
         world.getBlockAt(1, 98, -1).setType(Material.IRON_ORE);
         float before = quarry.getStoredEnergy();
 
-        quarry.toggleEnderMining();
+        QuarryFixtures.switchToEnder(world, quarry);
         quarry.mineNextBlock();
 
         assertEquals(Material.AIR, at(0, 98, -1), "the glass we placed is gone");
@@ -107,7 +107,7 @@ class QuarryFluidIntegrationTest
     @Test
     void realGlassIsStillMinedInEnderMode()
     {
-        quarry.toggleEnderMining();
+        QuarryFixtures.switchToEnder(world, quarry);
         world.getBlockAt(0, 98, 0).setType(Material.GLASS);
         quarry.setStoredEnergy(100f);
         float before = quarry.getStoredEnergy();

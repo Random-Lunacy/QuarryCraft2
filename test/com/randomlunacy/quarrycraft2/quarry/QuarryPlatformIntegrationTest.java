@@ -90,7 +90,7 @@ class QuarryPlatformIntegrationTest
     void togglingEnderModeRebuildsThePlatformInEnderColours()
     {
         buildPlatform();
-        quarry.toggleEnderMining();
+        QuarryFixtures.switchToEnder(world, quarry);
         assertFalse(quarry.isPlatformDone());
         buildPlatform();
         assertEquals(Material.WHITE_STAINED_GLASS, platformAt(quarry.getMinX() - 1, 0));

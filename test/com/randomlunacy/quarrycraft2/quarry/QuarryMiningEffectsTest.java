@@ -121,6 +121,39 @@ class QuarryMiningEffectsTest
         assertNull(owner.nextMessage(), "and only once");
     }
 
+    private void setPearls(int amount)
+    {
+        world.getBlockAt(1, 101, 1).setType(Material.CHEST);
+        Chest upgrades = (Chest) world.getBlockAt(1, 101, 1).getState();
+        upgrades.getInventory().clear();
+        if (amount > 0)
+            upgrades.getInventory().addItem(new ItemStack(Material.ENDER_PEARL, amount));
+    }
+
+    @Test
+    void enderPearlsSwitchTheQuarryToEnderModeAndBack()
+    {
+        assertTrue(quarry.isClassicMode());
+        setPearls(3);
+        quarry.calculateUpgrades();
+        assertTrue(quarry.isClassicMode(), "three pearls are not enough");
+        setPearls(4);
+        quarry.calculateUpgrades();
+        assertFalse(quarry.isClassicMode());
+        setPearls(0);
+        quarry.calculateUpgrades();
+        assertTrue(quarry.isClassicMode());
+    }
+
+    @Test
+    void aQuarryLoadedInEnderModeKeepsItWhileThePearlsAreThere()
+    {
+        setPearls(4);
+        Quarry ender = new Quarry(chest, -1, 1, -1, 1, false, owner.getUniqueId());
+        ender.calculateUpgrades();
+        assertFalse(ender.isClassicMode());
+    }
+
     @Test
     void resettingTheCursorLetsTheOwnerHearAboutTheFinishAgain()
     {
@@ -164,7 +197,7 @@ class QuarryMiningEffectsTest
     @Test
     void enderModeWithoutFuelPausesAndAlertsToo()
     {
-        quarry.toggleEnderMining();
+        QuarryFixtures.switchToEnder(world, quarry);
         drain();
         world.getBlockAt(-1, 98, -1).setType(Material.IRON_ORE);
         quarry.mineNextBlock();
@@ -176,7 +209,7 @@ class QuarryMiningEffectsTest
     void enderModeMinesValuableBlocksAndSkipsStone()
     {
         addFuel();
-        quarry.toggleEnderMining();
+        QuarryFixtures.switchToEnder(world, quarry);
         world.getBlockAt(-1, 98, -1).setType(Material.STONE);
         world.getBlockAt(0, 98, -1).setType(Material.IRON_ORE);
         quarry.mineNextBlock();
@@ -190,7 +223,7 @@ class QuarryMiningEffectsTest
     {
         world.getBlockAt(0, 98, -1).setType(Material.IRON_ORE);
         assertEquals(world.getBlockAt(-1, 98, -1), quarry.findNextBlock(), "classic mode is just the cursor cell, even if empty");
-        quarry.toggleEnderMining();
+        QuarryFixtures.switchToEnder(world, quarry);
         assertEquals(world.getBlockAt(0, 98, -1), quarry.findNextBlock(), "ender mode skips ahead to the ore");
     }
 }

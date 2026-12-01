@@ -135,6 +135,20 @@ class QuarryUpgradesTest
     }
 
     @Test
+    void fourEnderPearlsSwitchOnEnderMining()
+    {
+        assertTrue(of(stack(Material.ENDER_PEARL, 4)).ender());
+        assertFalse(of(stack(Material.ENDER_PEARL, 3)).ender());
+        assertFalse(of().ender());
+    }
+
+    @Test
+    void enderPearlsInSeveralStacksAreAdded()
+    {
+        assertTrue(of(stack(Material.ENDER_PEARL, 2), stack(Material.ENDER_PEARL, 2)).ender());
+    }
+
+    @Test
     void silkTouchBookEnablesSilkTouch()
     {
         assertTrue(of(book(Enchantment.SILK_TOUCH, 1)).silkTouch());

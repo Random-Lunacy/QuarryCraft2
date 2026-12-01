@@ -46,7 +46,6 @@ public class Messages
             MESSAGE_PREFIX + "The quarry is mining at y=" + ChatColor.DARK_BLUE + "%d" + ChatColor.RESET + ".";
     private static final String QUARRY_PAUSED_STATUS =
             MESSAGE_PREFIX + "The quarry is paused at y=" + ChatColor.DARK_GREEN + "%d" + ChatColor.RESET + ".";
-    private static final String MINING_MODE_TOGGLED = MESSAGE_PREFIX + "Mining mode toggled: %s" + ChatColor.RESET + ".";
     private static final String MODE_CLASSIC = "Classic";
     private static final String MODE_ENDER = "Ender";
     private static final String NO_SPACE = MESSAGE_PREFIX + ChatColor.RED
@@ -214,11 +213,6 @@ public class Messages
     public static String getQuarryPausedStatus(int y)
     {
         return String.format(QUARRY_PAUSED_STATUS, y);
-    }
-
-    public static String getMiningModeToggled(boolean classicMode)
-    {
-        return String.format(MINING_MODE_TOGGLED, classicMode ? ChatColor.GREEN + MODE_CLASSIC : ChatColor.BLUE + MODE_ENDER);
     }
 
     public static String getNoSpace(Location location)

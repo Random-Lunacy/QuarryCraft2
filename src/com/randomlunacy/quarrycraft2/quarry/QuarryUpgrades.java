@@ -24,15 +24,17 @@ import org.bukkit.inventory.meta.ItemMeta;
  * @param fortune highest Fortune level on any enchanted book
  * @param silkTouch true if any enchanted book carries Silk Touch
  * @param craftingTable makes the quarry craft its output into storage blocks
+ * @param enderPearls total ender pearls; {@link #ENDER_PEARLS_REQUIRED} of them switch the quarry to ender mining
  */
 public record QuarryUpgrades(int emeraldBlocks, int diamondBlocks, int goldBlocks, boolean netherStar, int fortune,
-        boolean silkTouch, boolean craftingTable)
+        boolean silkTouch, boolean craftingTable, int enderPearls)
 {
     public static final int MAX_EMERALD_BLOCKS = 76;
     public static final int MAX_DIAMOND_BLOCKS = 36;
     public static final int MAX_GOLD_BLOCKS = 100;
+    public static final int ENDER_PEARLS_REQUIRED = 4;
 
-    public static final QuarryUpgrades NONE = new QuarryUpgrades(0, 0, 0, false, 0, false, false);
+    public static final QuarryUpgrades NONE = new QuarryUpgrades(0, 0, 0, false, 0, false, false, 0);
 
     /** Ticks between mining cycles. */
     public int miningDelay()
@@ -87,6 +89,12 @@ public record QuarryUpgrades(int emeraldBlocks, int diamondBlocks, int goldBlock
         return fromItems(items);
     }
 
+    /** True when there are enough ender pearls for the quarry to mine in ender mode. */
+    public boolean ender()
+    {
+        return enderPearls >= ENDER_PEARLS_REQUIRED;
+    }
+
     /** Totals up the upgrades in the given items (null entries are skipped) and applies the caps. */
     public static QuarryUpgrades fromItems(Iterable<ItemStack> items)
     {
@@ -97,6 +105,7 @@ public record QuarryUpgrades(int emeraldBlocks, int diamondBlocks, int goldBlock
         int fortune = 0;
         boolean silk = false;
         boolean crafting = false;
+        int pearls = 0;
 
         for (ItemStack item : items)
         {
@@ -111,6 +120,8 @@ public record QuarryUpgrades(int emeraldBlocks, int diamondBlocks, int goldBlock
                 gold += item.getAmount();
             if (type.equals(Material.NETHER_STAR))
                 netherStar = true;
+            if (type.equals(Material.ENDER_PEARL))
+                pearls += item.getAmount();
             if (type.equals(Material.CRAFTING_TABLE))
                 crafting = true;
             if (type.equals(Material.ENCHANTED_BOOK))
@@ -128,6 +139,6 @@ public record QuarryUpgrades(int emeraldBlocks, int diamondBlocks, int goldBlock
         }
 
         return new QuarryUpgrades(Math.min(emerald, MAX_EMERALD_BLOCKS), Math.min(diamond, MAX_DIAMOND_BLOCKS),
-                Math.min(gold, MAX_GOLD_BLOCKS), netherStar, fortune, silk, crafting);
+                Math.min(gold, MAX_GOLD_BLOCKS), netherStar, fortune, silk, crafting, pearls);
     }
 }

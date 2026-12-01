@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- Ender mining is now an upgrade instead of a toggle: a quarry mines in ender mode while its upgrade chests hold 4 ender pearls, and in classic mode otherwise. Sneak-left-clicking the centre chest of an existing quarry no longer switches mode (#26).
+
 ### Fixed
 - WorldGuard and GriefPrevention are now checked when the quarry owner is offline, including when quarries load at server start. Before, an offline owner skipped both checks. The WorldGuard check asks once about the whole quarry box instead of testing every block, so it is much cheaper, and it covers the world's full height below the quarry instead of a fixed 20 to 100 (#77).
 - Quarry owners are now stored by UUID instead of player name, so a renamed player keeps their quarries. `quarries.txt` lines written by earlier builds (which hold a name) are skipped with a warning when loaded; there is no migration (#74).
