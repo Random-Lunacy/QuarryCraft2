@@ -1,0 +1,97 @@
+package com.randomlunacy.quarrycraft2.guide;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import com.randomlunacy.quarrycraft2.guide.Span.Style;
+
+import org.junit.jupiter.api.Test;
+
+class GuideLayoutTest
+{
+    private static int width(List<Span> line)
+    {
+        int w = 0;
+        for (Span s : line)
+            for (char c : s.text().toCharArray())
+                w += FontWidths.of(c, s.style() == Style.BOLD);
+        return w;
+    }
+
+    private static String text(List<Span> line)
+    {
+        StringBuilder sb = new StringBuilder();
+        for (Span s : line)
+            sb.append(s.text());
+        return sb.toString();
+    }
+
+    @Test
+    void knownCharacterWidths()
+    {
+        assertEquals(4, FontWidths.of(' ', false));
+        assertEquals(2, FontWidths.of('i', false));
+        assertEquals(3, FontWidths.of('l', false));
+        assertEquals(6, FontWidths.of('W', false));
+        assertEquals(7, FontWidths.of('W', true), "bold is one pixel wider");
+        assertEquals(4, FontWidths.of('t', false));
+    }
+
+    @Test
+    void shortTextStaysOnOneLine()
+    {
+        List<List<Span>> lines = GuideLayout.wrap(List.of(new Span("Place a chest", Style.PLAIN)), GuideLayout.LINE_WIDTH);
+        assertEquals(1, lines.size());
+        assertEquals("Place a chest", text(lines.get(0)));
+    }
+
+    @Test
+    void longTextWrapsAtWordsAndNoLineIsTooWide()
+    {
+        String sentence = "Place a diamond block against each side of the chest. You will need four diamond blocks in total.";
+        List<List<Span>> lines = GuideLayout.wrap(List.of(new Span(sentence, Style.PLAIN)), GuideLayout.LINE_WIDTH);
+        assertTrue(lines.size() > 2);
+        for (List<Span> line : lines)
+            assertTrue(width(line) <= GuideLayout.LINE_WIDTH, text(line));
+        assertEquals(sentence, String.join(" ", lines.stream().map(GuideLayoutTest::text).map(String::strip).toList()));
+    }
+
+    @Test
+    void boldTextIsWiderSoItWrapsSooner()
+    {
+        String words = "mmmm mmmm mmmm mmmm";
+        int plain = GuideLayout.wrap(List.of(new Span(words, Style.PLAIN)), 100).size();
+        int bold = GuideLayout.wrap(List.of(new Span(words, Style.BOLD)), 100).size();
+        assertTrue(bold >= plain);
+    }
+
+    @Test
+    void aWordWiderThanALineIsSplit()
+    {
+        String longWord = "x".repeat(200);
+        List<List<Span>> lines = GuideLayout.wrap(List.of(new Span(longWord, Style.PLAIN)), GuideLayout.LINE_WIDTH);
+        assertTrue(lines.size() > 1);
+        for (List<Span> line : lines)
+            assertTrue(width(line) <= GuideLayout.LINE_WIDTH);
+        assertEquals(longWord, String.join("", lines.stream().map(GuideLayoutTest::text).toList()));
+    }
+
+    @Test
+    void stylesAreKeptAcrossTheWrap()
+    {
+        List<List<Span>> lines = GuideLayout.wrap(List.of(new Span("Coal", Style.BOLD), new Span(" - 50", Style.PLAIN)), 114);
+        assertEquals(1, lines.size());
+        assertEquals(Style.BOLD, lines.get(0).get(0).style());
+        assertEquals(Style.PLAIN, lines.get(0).get(lines.get(0).size() - 1).style());
+        assertEquals("Coal - 50", text(lines.get(0)));
+    }
+
+    @Test
+    void emptyTextGivesNoLines()
+    {
+        assertTrue(GuideLayout.wrap(List.of(), 114).isEmpty());
+        assertTrue(GuideLayout.wrap(List.of(new Span("   ", Style.PLAIN)), 114).isEmpty());
+    }
+}
