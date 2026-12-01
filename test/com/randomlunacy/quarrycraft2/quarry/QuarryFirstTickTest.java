@@ -60,7 +60,7 @@ class QuarryFirstTickTest
     {
         upgradeChest(Material.GOLD_BLOCK, 64);
         world.getBlockAt(-1, 98, -1).setType(Material.STONE);
-        Quarry quarry = new Quarry(chest, "Owner");
+        Quarry quarry = new Quarry(chest, java.util.UUID.randomUUID());
         quarry.run();
         assertEquals(Material.AIR, world.getBlockAt(-1, 98, -1).getType());
         float discounted = 1.5f * (101f - 64f) / 101f;
@@ -71,7 +71,7 @@ class QuarryFirstTickTest
     void withoutGoldTheFirstBlockCostsItsFullHardness()
     {
         world.getBlockAt(-1, 98, -1).setType(Material.STONE);
-        Quarry quarry = new Quarry(chest, "Owner");
+        Quarry quarry = new Quarry(chest, java.util.UUID.randomUUID());
         quarry.run();
         assertEquals(900f - 1.5f, quarry.getStoredEnergy(), 1e-3);
     }
@@ -84,7 +84,7 @@ class QuarryFirstTickTest
             for (int x = -1; x <= 1; x++)
                 for (int z = -1; z <= 1; z++)
                     world.getBlockAt(x, y, z).setType(Material.STONE);
-        Quarry quarry = new Quarry(chest, "Owner");
+        Quarry quarry = new Quarry(chest, java.util.UUID.randomUUID());
         quarry.run();
         assertEquals(10, minedCells(98, 97), "36 diamond blocks give 10 blocks per cycle, from the first cycle");
     }
@@ -95,7 +95,7 @@ class QuarryFirstTickTest
         for (int x = -1; x <= 1; x++)
             for (int z = -1; z <= 1; z++)
                 world.getBlockAt(x, 98, z).setType(Material.STONE);
-        Quarry quarry = new Quarry(chest, "Owner");
+        Quarry quarry = new Quarry(chest, java.util.UUID.randomUUID());
         quarry.run();
         assertEquals(1, minedCells(98, 98));
     }
@@ -107,7 +107,7 @@ class QuarryFirstTickTest
             for (int z = -1; z <= 1; z++)
                 for (int y = 98; y >= 96; y--)
                     world.getBlockAt(x, y, z).setType(Material.STONE);
-        Quarry quarry = new Quarry(chest, "Owner");
+        Quarry quarry = new Quarry(chest, java.util.UUID.randomUUID());
         quarry.run(); // tick 0 mines one block; the next cycle is at tick 20 (delay 20)
         upgradeChest(Material.DIAMOND_BLOCK, 36);
         for (int tick = 1; tick < 20; tick++)

@@ -33,7 +33,7 @@ class QuarryPlatformIntegrationTest
         world = server.addSimpleWorld("world");
         owner = server.addPlayer("Owner");
         Chest chest = QuarryFixtures.buildLayout(world, 0, 100, 0, 4, 4, 4, 4);
-        quarry = new Quarry(chest, "Owner");
+        quarry = new Quarry(chest, owner.getUniqueId());
     }
 
     @AfterEach

@@ -37,7 +37,7 @@ class QuarryCursorIntegrationTest
             // skip the welcome message
         }
         Chest chest = QuarryFixtures.buildLayout(world, 0, 100, 0, 0, 0, 0, 0);
-        quarry = new Quarry(chest, "Owner");
+        quarry = new Quarry(chest, owner.getUniqueId());
     }
 
     @AfterEach

@@ -35,7 +35,7 @@ class QuarryFluidIntegrationTest
         world = server.addSimpleWorld("world");
         Chest chest = QuarryFixtures.buildLayout(world, 0, 100, 0, 0, 0, 0, 0);
         chest.getInventory().addItem(new ItemStack(Material.REDSTONE_BLOCK, 1));
-        quarry = new Quarry(chest, "Owner");
+        quarry = new Quarry(chest, java.util.UUID.randomUUID());
         world.getBlockAt(-1, 98, -1).setType(Material.STONE);
         world.getBlockAt(0, 98, -1).setBlockData(Bukkit.createBlockData("minecraft:water[level=0]"));
     }

@@ -49,7 +49,7 @@ class QuarryConstructionTest
     void smallQuarryUsesTheBarsForItsSize()
     {
         Chest chest = QuarryFixtures.buildLayout(world, 0, 100, 0, 2, 2, 4, 4);
-        Quarry q = new Quarry(chest, "Owner");
+        Quarry q = new Quarry(chest, owner.getUniqueId());
         assertEquals(-3, q.getMinX());
         assertEquals(3, q.getMaxX());
         assertEquals(-5, q.getMinZ());
@@ -61,7 +61,7 @@ class QuarryConstructionTest
     void quarryWithoutBarsIsThreeByThree()
     {
         Chest chest = QuarryFixtures.buildLayout(world, 20, 100, 20, 0, 0, 0, 0);
-        Quarry q = new Quarry(chest, "Owner");
+        Quarry q = new Quarry(chest, owner.getUniqueId());
         assertEquals(new QuarryBounds(19, 21, 19, 21), new QuarryBounds(q.getMinX(), q.getMaxX(), q.getMinZ(), q.getMaxZ()));
     }
 
@@ -69,7 +69,7 @@ class QuarryConstructionTest
     void oversizedQuarryIsCappedAtFortyNineBySquareAndTheOwnerIsTold()
     {
         Chest chest = QuarryFixtures.buildLayout(world, 100, 100, 100, 30, 30, 30, 30);
-        Quarry q = new Quarry(chest, "Owner");
+        Quarry q = new Quarry(chest, owner.getUniqueId());
         assertEquals(76, q.getMinX());
         assertEquals(124, q.getMaxX());
         assertEquals(76, q.getMinZ());
@@ -85,7 +85,7 @@ class QuarryConstructionTest
     void aFortyNineByFortyNineQuarryIsWithinTheLimit()
     {
         Chest chest = QuarryFixtures.buildLayout(world, 100, 100, 100, 23, 23, 23, 23);
-        Quarry q = new Quarry(chest, "Owner");
+        Quarry q = new Quarry(chest, owner.getUniqueId());
         assertEquals(76, q.getMinX());
         assertEquals(124, q.getMaxX());
         assertNull(owner.nextMessage(), "49 x 49 = 2,401 blocks is within 2,500");
@@ -95,7 +95,7 @@ class QuarryConstructionTest
     void aFiftyOneByFiftyOneQuarryIsOverTheLimitAndIsCappedAtFortyNine()
     {
         Chest chest = QuarryFixtures.buildLayout(world, 100, 100, 100, 24, 24, 24, 24);
-        Quarry q = new Quarry(chest, "Owner");
+        Quarry q = new Quarry(chest, owner.getUniqueId());
         assertEquals(76, q.getMinX(), "51 x 51 = 2,601 blocks is over 2,500, so it is capped at 49 x 49");
         assertEquals(124, q.getMaxX());
         assertEquals(76, q.getMinZ());
@@ -110,7 +110,7 @@ class QuarryConstructionTest
     {
         // 59 x 41 = 2,419 blocks: within the limit, so the shape is kept
         Chest chest = QuarryFixtures.buildLayout(world, 200, 100, 200, 28, 28, 19, 19);
-        Quarry q = new Quarry(chest, "Owner");
+        Quarry q = new Quarry(chest, owner.getUniqueId());
         assertEquals(171, q.getMinX());
         assertEquals(229, q.getMaxX());
         assertEquals(180, q.getMinZ());
@@ -123,7 +123,7 @@ class QuarryConstructionTest
     {
         // 61 x 41 = 2,501 blocks: one over the limit
         Chest chest = QuarryFixtures.buildLayout(world, 300, 100, 300, 29, 29, 19, 19);
-        Quarry q = new Quarry(chest, "Owner");
+        Quarry q = new Quarry(chest, owner.getUniqueId());
         assertEquals(276, q.getMinX());
         assertEquals(324, q.getMaxX());
         assertEquals(276, q.getMinZ());
@@ -135,7 +135,7 @@ class QuarryConstructionTest
     void getAreaIsTheRealNumberOfBlocks()
     {
         Chest chest = QuarryFixtures.buildLayout(world, 0, 100, 0, 3, 3, 1, 1);
-        Quarry q = new Quarry(chest, "Owner");
+        Quarry q = new Quarry(chest, owner.getUniqueId());
         assertEquals(9 * 5, q.getArea());
     }
 
@@ -143,7 +143,7 @@ class QuarryConstructionTest
     void miningStartsAtTheTopLeftTwoBlocksBelowTheChest()
     {
         Chest chest = QuarryFixtures.buildLayout(world, 0, 100, 0, 1, 1, 1, 1);
-        Quarry q = new Quarry(chest, "Owner");
+        Quarry q = new Quarry(chest, owner.getUniqueId());
         assertEquals(q.getMinX(), q.getNextX());
         assertEquals(q.getMinZ(), q.getNextZ());
         assertEquals(98, q.getNextY());

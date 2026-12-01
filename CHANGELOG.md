@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- Quarry owners are now stored by UUID instead of player name, so a renamed player keeps their quarries. `quarries.txt` lines written by earlier builds (which hold a name) are skipped with a warning when loaded; there is no migration (#74).
 - Resetting the mining cursor (sneak left-click on the diamond block) now lets the owner hear again when the quarry finishes, runs out of fuel or runs out of space. Before, those messages stayed silent until the quarry was paused and resumed (#102).
 - A quarry now reads its upgrades before its first mining cycle. Before, the first block mined after the quarry started (when it was created, and after every server restart) was mined without Silk Touch, Fortune, the gold discount or the diamond upgrade, because the upgrades were read at the end of the tick (#104).
 - Switching a quarry to ender mode after classic mode had sealed water no longer charges 50 times the fuel for the glass it left behind, or drops that glass with Silk Touch. Ender mode now clears the quarry's own sealing glass for free, as classic mode does (#89).
