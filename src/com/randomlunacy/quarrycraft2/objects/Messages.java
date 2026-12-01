@@ -17,6 +17,8 @@ public class Messages
     private static final String RELOADING_CONFIG = MESSAGE_PREFIX + " Reloading config...";
     private static final String PLEASE_WAIT =
             MESSAGE_PREFIX + ChatColor.RED + "Please wait %d seconds before using that command again." + ChatColor.RESET;
+    private static final String GUIDE_UNAVAILABLE =
+            MESSAGE_PREFIX + ChatColor.RED + "The guide book is not available right now." + ChatColor.RESET;
     private static final String NO_INTERACT_PERMISSION =
             MESSAGE_PREFIX + ChatColor.DARK_RED + "You do not have permission to interact with this quarry." + ChatColor.RESET;
     private static final String BLOCK_CANNOT_BE_BROKEN =
@@ -83,6 +85,11 @@ public class Messages
     public static String getReloadingConfig()
     {
         return RELOADING_CONFIG;
+    }
+
+    public static String getGuideUnavailable()
+    {
+        return GUIDE_UNAVAILABLE;
     }
 
     public static String getPleaseWait(long seconds)
