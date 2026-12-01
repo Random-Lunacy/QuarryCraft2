@@ -29,6 +29,14 @@
                 <exclude>plugin.yml</exclude>
             </excludes>
         </resource>
+        <!-- The player guide is also the source of the in-game guide book -->
+        <resource>
+            <directory>docs</directory>
+            <filtering>false</filtering>
+            <includes>
+                <include>guide.md</include>
+            </includes>
+        </resource>
     </resources>
     <plugins>
         <plugin>

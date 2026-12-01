@@ -26,6 +26,17 @@ The jar is written to `target/QuarryCraft2-<version>.jar`. CI runs the same comm
 | `FluidSealer` | Seals water and lava with glass before a cell is cleared, and clears that glass for free later. |
 | `QuarryMiner` | One mining step: find the next block, pay for it, store its drops, remove it. Returns `MINED`, `NO_SPACE`, `NO_FUEL` or `FINISHED`; `Quarry` applies the pausing and messages. |
 
+The in-game guide book (`/qc2guide`) is generated from `docs/guide.md`, which Maven copies into the jar as `guide.md`. Edit the guide, not Java, to change the book. The `guide` package does the work:
+
+| Class | What it does |
+|---|---|
+| `GuideMarkdown` | Reads the guide's markdown (title, `##` sections, lists, tables, bold, code) into sections of styled text. Text between `<!-- book:skip -->` and `<!-- /book:skip -->` is left out of the book. |
+| `GuideLayout`, `FontWidths` | Wraps text to the 114 px line of a book page using Minecraft's default font widths. |
+| `GuidePaginator` | Fits the lines onto 14-line pages, starts each section on a new page, and works out the page numbers for the contents. |
+| `GuideBookRenderer` | Turns the pages into coloured book components: title page, clickable contents, back-to-contents links. |
+
+`objects/GuideBook.java` builds the book once and gives it out, with the cooldown. A unit test checks the fuel table in the guide against `QuarryFuel`, so the two cannot drift apart.
+
 Most of these take plain values (coordinates, booleans, suppliers) so the tests do not need a server. Where MockBukkit lacks something, the class takes it as an injectable function: `Block.isPassable()` (in `FluidSealer` and `QuarryMiner`), chunk tickets (`ChunkTickets`) and the storage-block recipe lookup (`QuarryOutput`). The production constructors use the real thing; the package-private ones are for tests. MockBukkit also returns no block drops, so what a mined block drops is only checked on a live server.
 
 ## Unit tests

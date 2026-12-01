@@ -1,0 +1,57 @@
+package com.randomlunacy.quarrycraft2.guide;
+
+/** How wide characters are in Minecraft's default font, in pixels, so text can be wrapped to a book page. */
+final class FontWidths
+{
+    private FontWidths()
+    {
+    }
+
+    /** The width in pixels of a character, including the one pixel gap after it. Bold text is one pixel wider per character, spaces included. */
+    static int of(char c, boolean bold)
+    {
+        return glyph(c) + 1 + (bold ? 1 : 0);
+    }
+
+    private static int glyph(char c)
+    {
+        switch (c)
+        {
+            case ' ':
+                return 3;
+            case 'i':
+            case '!':
+            case '\'':
+            case ',':
+            case '.':
+            case ':':
+            case ';':
+            case '|':
+                return 1;
+            case 'l':
+            case '`':
+                return 2;
+            case 'I':
+            case 't':
+            case '(':
+            case ')':
+            case '*':
+            case '[':
+            case ']':
+            case '{':
+            case '}':
+            case '"':
+                return 3;
+            case 'f':
+            case 'k':
+            case '<':
+            case '>':
+                return 4;
+            case '@':
+            case '~':
+                return 6;
+            default:
+                return 5;
+        }
+    }
+}

@@ -1,6 +1,8 @@
 # Player guide
 
-Everything below is also in the in-game guide (`/qc2guide`).
+<!-- book:skip -->
+Everything below is also in the in-game guide (`/qc2guide`), which is built from this file.
+<!-- /book:skip -->
 
 ## Building a quarry
 
@@ -26,11 +28,11 @@ You need the `quarrycraft2.build` permission, and you are limited to `quarry-lim
 | Coal block | 450 |
 | Redstone block | 900 |
 | Ender pearl | 900 |
-| Nether star | 20 000 |
+| Nether star | 20000 |
 
 ## Upgrades
 
-Place an **upgrade chest** on one of the four redstone-block corners, then put these blocks in it:
+Place an **upgrade chest** on top of one of the four redstone blocks (one block above the corner), then put these items in it:
 
 | Upgrade | Items | Maximum | Effect |
 |---|---|---|---|
@@ -38,11 +40,14 @@ Place an **upgrade chest** on one of the four redstone-block corners, then put t
 | Blocks per cycle | Diamond blocks | 36 | More blocks mined each cycle |
 | Efficiency | Gold blocks | 100 | Less energy used |
 | Ender mining | Ender pearls | 4 | Switches the quarry to ender mode (see below). Take the pearls out to go back to classic mode |
+| Silk Touch | Enchanted book with Silk Touch | 1 | Blocks drop as themselves. Silk Touch wins over Fortune |
+| Fortune | Enchanted book with Fortune | Highest level counts | More drops from ores |
+| Storage blocks | Crafting table | 1 | Nine of the same item in a storage chest are crafted into the block |
 | Ender dirt-fill | Nether star | 1 | In ender mode, mined blocks are replaced with dirt so you don't leave holes |
 
 ## Block filter
 
-Place a **shulker box** on one of the four redstone corners and fill it with the blocks you want to void. The quarry still mines them and uses energy on them, but they won't fill your storage chests.
+Place a **shulker box** on top of one of the four redstone blocks and fill it with the blocks you want to void. The quarry still mines them and uses energy on them, but they won't fill your storage chests.
 
 ## Controls
 
@@ -54,3 +59,18 @@ Place a **shulker box** on one of the four redstone corners and fill it with the
 | Sneak-left-click a diamond block | Reset the mining level to the top |
 
 **Classic mode** mines everything. **Ender mode** skips stone, grass and dirt, so it is much faster, but uses 50× the energy. A quarry is in ender mode while its upgrade chests hold 4 ender pearls; removing them puts it back in classic mode, and either change restarts the sweep from the top.
+
+## Paused quarries
+
+A quarry that runs out of fuel or storage space pauses itself and tells you. Adding fuel or emptying a chest does not restart it: left-click a diamond block, empty hand, to resume.
+
+## Platform colours
+
+The glass platform under the centre chest shows what the quarry is doing.
+
+| Colour | Meaning |
+|---|---|
+| Green cross, black border, cyan floor | Classic mode, running |
+| Red cross | Paused |
+| Purple cross, white border, black floor | Ender mode, running |
+| Magenta cross | Ender mode, paused |
