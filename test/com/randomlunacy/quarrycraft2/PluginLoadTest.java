@@ -1,6 +1,11 @@
 package com.randomlunacy.quarrycraft2;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.randomlunacy.quarrycraft2.objects.Messages;
+
+import org.bukkit.ChatColor;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,5 +35,14 @@ class PluginLoadTest
         QuarryCraft2 plugin = MockBukkit.load(QuarryCraft2.class);
         assertNotNull(plugin);
         assertNotNull(QuarryCraft2.getInstance());
+    }
+
+    @Test
+    void theWelcomeMessageNamesACommandThePluginRegisters()
+    {
+        MockBukkit.load(QuarryCraft2.class);
+        String message = ChatColor.stripColor(Messages.getWelcome());
+        assertTrue(message.contains("/qc2guide"), message);
+        assertNotNull(server.getPluginCommand("qc2guide"));
     }
 }
