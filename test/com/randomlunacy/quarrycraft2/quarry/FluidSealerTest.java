@@ -14,10 +14,12 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Levelled;
+import org.bukkit.block.data.Waterlogged;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
@@ -274,14 +276,38 @@ class FluidSealerTest
         assertEquals(Material.GLASS, at(0, 50, 1).getType());
     }
 
-    @Test
-    void aWaterloggedBlockThatIsNotPassableIsLeftAlone()
+    @ParameterizedTest
+    @CsvSource({"0,0, 0,1", "0,0, -1,0", "5,0, 6,0", "0,-5, 0,-6"})
+    void aSolidWaterloggedBlockIsDrainedAndKept(int cursorX, int cursorZ, int x, int z)
     {
         passable = false;
-        at(0, 50, 1).setBlockData(Bukkit.createBlockData("minecraft:rail[waterlogged=true]"));
+        // Ahead of the cursor, behind it, and outside the footprint
+        Block cell = at(cursorX, 50, cursorZ);
+        Block slab = at(x, 50, z);
+        slab.setBlockData(Bukkit.createBlockData("minecraft:oak_slab[waterlogged=true]"));
+        sealer.seal(Material.WATER, cell);
+        assertEquals(Material.OAK_SLAB, slab.getType(), "the block stays");
+        assertFalse(((Waterlogged) slab.getBlockData()).isWaterlogged(), "but holds no water");
+        assertEquals(0, sealer.trackedGlass(), "and no glass is placed");
+        assertTrue(harvested.isEmpty(), "it is mined, and paid for, when the cursor reaches it");
+    }
+
+    @Test
+    void drainingKeepsTheRestOfTheBlockState()
+    {
+        passable = false;
+        at(0, 50, 1).setBlockData(Bukkit.createBlockData("minecraft:oak_slab[type=top,waterlogged=true]"));
         sealer.seal(Material.WATER, cursor());
-        assertEquals(Material.RAIL, at(0, 50, 1).getType());
-        assertTrue(harvested.isEmpty());
+        assertEquals(Bukkit.createBlockData("minecraft:oak_slab[type=top,waterlogged=false]"), at(0, 50, 1).getBlockData());
+    }
+
+    @Test
+    void sealingLavaDoesNotDrainWaterloggedBlocks()
+    {
+        passable = false;
+        at(0, 50, 1).setBlockData(Bukkit.createBlockData("minecraft:oak_slab[waterlogged=true]"));
+        sealer.seal(Material.LAVA, cursor());
+        assertTrue(((Waterlogged) at(0, 50, 1).getBlockData()).isWaterlogged());
     }
 
     @Test

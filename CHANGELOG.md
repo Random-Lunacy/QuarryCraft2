@@ -9,6 +9,7 @@
 - Ender mining is now an upgrade instead of a toggle: a quarry mines in ender mode while its upgrade chests hold 4 ender pearls, and in classic mode otherwise. Sneak-left-clicking the centre chest of an existing quarry no longer switches mode (#26).
 
 ### Fixed
+- Waterlogged slabs, stairs, fences and other solid blocks next to a cell the quarry clears are now drained, keeping the block. Before, their water was ignored and could create new water sources in cleared cells, leaving stray glass in the pit (#105).
 - Quarries are now saved per world in the plugin's data folder (`plugins/QuarryCraft2/quarries/<world>.txt`) instead of inside each world folder, and saved by writing a temporary file and moving it into place. Before, quarries in the nether, the End and other worlds were not saved on Paper 26.1+, where those worlds no longer have their own top-level folders. Quarries saved by earlier builds in the world folders are not migrated (#117, #73).
 - A quarry's unused fuel energy is now saved and restored, and quarries are saved every five minutes as well as on shutdown, so a crash no longer loses the energy or a stale paused state. Lines saved without the energy column still load (#2, #73).
 - The glass a quarry places to hold back water and lava inside its footprint is now saved with it. Before, a restart forgot it, so the quarry mined its own glass as ordinary glass: it charged fuel for it (50 times as much in ender mode) and dropped it with Silk Touch.
