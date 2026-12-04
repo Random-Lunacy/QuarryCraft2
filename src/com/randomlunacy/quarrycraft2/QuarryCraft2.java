@@ -6,6 +6,7 @@ import com.randomlunacy.quarrycraft2.config.MainConfiguration;
 import com.randomlunacy.quarrycraft2.listeners.BlockPistonListener;
 import com.randomlunacy.quarrycraft2.listeners.PlayerClickHandler;
 import com.randomlunacy.quarrycraft2.listeners.PlayerJoinListener;
+import com.randomlunacy.quarrycraft2.listeners.WorldListener;
 import com.randomlunacy.quarrycraft2.objects.Quarries;
 import com.randomlunacy.quarrycraft2.quarry.ChunkTickets;
 import com.randomlunacy.quarrycraft2.tasks.QuarryCleaner;
@@ -59,6 +60,8 @@ public class QuarryCraft2 extends JavaPlugin
     /**
      * Called when Bukkit server enables the plugin For improved reload behavior, use this as if it was the class constructor
      */
+    private static final long AUTOSAVE_TICKS = 20L * 60 * 5;
+
     @Override
     public void onEnable()
     {
@@ -72,6 +75,9 @@ public class QuarryCraft2 extends JavaPlugin
         this.setupCommands();
         this.setupEventListeners();
         this.setupTasks();
+
+        // Save regularly so a crash loses at most a few minutes of fuel energy and pause state (#2, #73)
+        getServer().getScheduler().runTaskTimer(this, quarries::saveQuarries, AUTOSAVE_TICKS, AUTOSAVE_TICKS);
     }
 
     /***
@@ -96,6 +102,7 @@ public class QuarryCraft2 extends JavaPlugin
         this.getServer().getPluginManager().registerEvents(new PlayerJoinListener(), this);
         this.getServer().getPluginManager().registerEvents(new BlockPistonListener(), this);
         this.getServer().getPluginManager().registerEvents(new PlayerClickHandler(), this);
+        this.getServer().getPluginManager().registerEvents(new WorldListener(), this);
     }
 
     private void setupTasks()
