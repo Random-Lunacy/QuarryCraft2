@@ -91,6 +91,16 @@ public final class FluidSealer
         {
             Block checkBlock = cursorCell.getRelative(blockFace);
 
+            // Solid waterlogged blocks (slabs, stairs, fences...) are drained where they stand: the block itself keeps fluid
+            // out, so no glass is needed, a block outside the footprint survives, and one inside is mined in its turn (#105).
+            if (fluid == Material.WATER && checkBlock.getBlockData() instanceof Waterlogged solid && solid.isWaterlogged()
+                    && !passable.test(checkBlock) && !plants.contains(checkBlock.getType()))
+            {
+                solid.setWaterlogged(false);
+                checkBlock.setBlockData(solid);
+                continue;
+            }
+
             boolean isFluid = checkBlock.getType().equals(fluid);
             // Passable waterlogged blocks (no hit-box) and underwater plants that do not report as Waterlogged (the list of
             // types is defined in config) hold water that would flow into the cleared cell.
