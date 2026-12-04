@@ -126,7 +126,8 @@ public class Quarries
             {
                 Files.createDirectories(quarryFile.getParentFile().toPath());
                 // Write beside the file and move it into place, so a failed write never loses the old file
-                Path temp = Files.createTempFile(quarryFile.getParentFile().toPath(), "quarries", ".tmp");
+                // Not createTempFile: that makes files only their owner can read
+                Path temp = quarryFile.toPath().resolveSibling(quarryFile.getName() + ".tmp");
                 Files.write(temp, fileString.getBytes(StandardCharsets.UTF_8));
                 Files.move(temp, quarryFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }

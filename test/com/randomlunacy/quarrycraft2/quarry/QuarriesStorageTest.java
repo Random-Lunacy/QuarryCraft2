@@ -150,4 +150,12 @@ class QuarriesStorageTest
         assertEquals(1, list.getQuarries().size());
         list.getQuarries().forEach(Quarry::cancel);
     }
+
+    @Test
+    void theSavedFileHasTheSamePermissionsAsAnyNewFile() throws Exception
+    {
+        QuarryCraft2.getInstance().getQuarryList().saveQuarries();
+        java.nio.file.Path plain = Files.createFile(file().toPath().resolveSibling("plain"));
+        assertEquals(Files.getPosixFilePermissions(plain), Files.getPosixFilePermissions(file().toPath()));
+    }
 }
