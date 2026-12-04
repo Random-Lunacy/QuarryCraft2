@@ -1,12 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 ### Changed
+- Releases are published from version tags, with the jar attached, and every build run uploads the jar. The GitHub Packages publishing workflow is gone.
 - The README and development guide now say that the plugin is server-side only and works with a vanilla Minecraft client.
 - On Paper the in-game guide also shows item icons beside the fuels, upgrades and build blocks; on Spigot it shows the same text without them. The guide marks an icon with `<!--icon:item/coal-->`, which is invisible on GitHub. The hidden option `guide-icons: false` gives the plain book on Paper too (#75).
 - The in-game guide (`/qc2guide`) is now generated from `docs/guide.md`, so it covers the whole plugin: fuels, every upgrade (including Silk Touch, Fortune and the crafting table), the block filter, pausing and the platform colours. It has a clickable contents page, section headings and links back to the contents. Before, it stopped after the fuel page and had a placeholder author line (#75).
 - Ender mining is now an upgrade instead of a toggle: a quarry mines in ender mode while its upgrade chests hold 4 ender pearls, and in classic mode otherwise. Sneak-left-clicking the centre chest of an existing quarry no longer switches mode (#26).
+- Now targets Minecraft 26.x (Spigot API 26.3) and Java 25. Minecraft 1.18 and older are no longer supported.
+- Commands are registered as `/qc2reload` and `/qc2guide`. The generic `/reload` name clashed with the server's built-in command. `/guide` and `/qc2r` remain as aliases.
+- `quarrycraft2.*` now grants every QuarryCraft2 permission.
+- `plugin.yml` takes its version from `pom.xml`.
+- WorldGuard and GriefPrevention are declared as soft dependencies.
+- CI builds with JDK 25 and the PR build trigger is fixed (`branches:` rather than `branch:`).
 
 ### Fixed
 - Waterlogged slabs, stairs, fences and other solid blocks next to a cell the quarry clears are now drained, keeping the block. Before, their water was ignored and could create new water sources in cleared cells, leaving stray glass in the pit (#105).
@@ -28,18 +35,6 @@
 - Pistons were blocked everywhere except inside the zone shared by all quarries (so, with several quarries, everywhere). They are now blocked only within 15 blocks of a quarry.
 - `/qc2reload` reloaded Bukkit's default config instead of the plugin's own settings, so edits to `config.yml` only took effect after a server restart. It now reloads them.
 - The oversized-quarry message said the quarry was restricted to the configured size (50x50 by default) when the real size is always odd (49x49). It now reports the actual size, and the docs explain the limit.
-
-## 0.1.0
-
-### Changed
-- Now targets Minecraft 26.x (Spigot API 26.3) and Java 25. Minecraft 1.18 and older are no longer supported.
-- Commands are registered as `/qc2reload` and `/qc2guide`. The generic `/reload` name clashed with the server's built-in command. `/guide` and `/qc2r` remain as aliases.
-- `quarrycraft2.*` now grants every QuarryCraft2 permission.
-- `plugin.yml` takes its version from `pom.xml`.
-- WorldGuard and GriefPrevention are declared as soft dependencies.
-- CI builds with JDK 25 and the PR build trigger is fixed (`branches:` rather than `branch:`).
-
-### Fixed
 - `worldguard-enabled` in `config.yml` was never read because of a typo in the code (`wordlguard-enabled`).
 - `greifprevention-enabled` renamed to `griefprevention-enabled` (old key still honoured).
 - Unknown material names in `underwater-plants` no longer add `null` entries.
