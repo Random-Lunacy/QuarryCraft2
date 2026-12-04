@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import com.randomlunacy.quarrycraft2.QuarryCraft2;
 import com.randomlunacy.quarrycraft2.quarry.FluidSealer;
@@ -564,6 +565,31 @@ public class Quarry extends BukkitRunnable
     public Chest getCentreChest()
     {
         return centreChest;
+    }
+
+    /** Positions of the sealing glass the quarry has not cleared yet, as {@code x,y,z} entries joined by {@code |}. */
+    public String getPlacedGlass()
+    {
+        return sealer.placedGlass().stream().map(b -> b.getX() + "," + b.getY() + "," + b.getZ()).sorted()
+                .collect(Collectors.joining("|"));
+    }
+
+    /**
+     * Restores positions written by {@link #getPlacedGlass()}.
+     *
+     * @throws IllegalArgumentException if the text is not in that form
+     */
+    public void setPlacedGlass(String positions)
+    {
+        if (positions.isEmpty())
+            return;
+        for (String position : positions.split("\\|"))
+        {
+            String[] xyz = position.split(",");
+            if (xyz.length != 3)
+                throw new IllegalArgumentException("not a block position: " + position);
+            sealer.rememberGlass(world.getBlockAt(Integer.parseInt(xyz[0]), Integer.parseInt(xyz[1]), Integer.parseInt(xyz[2])));
+        }
     }
 
     public float getStoredEnergy()

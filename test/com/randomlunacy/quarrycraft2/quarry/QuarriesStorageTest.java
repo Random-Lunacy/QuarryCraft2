@@ -10,8 +10,10 @@ import com.randomlunacy.quarrycraft2.QuarryCraft2;
 import com.randomlunacy.quarrycraft2.objects.Quarries;
 import com.randomlunacy.quarrycraft2.objects.Quarry;
 
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Chest;
+import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -157,5 +159,30 @@ class QuarriesStorageTest
         QuarryCraft2.getInstance().getQuarryList().saveQuarries();
         java.nio.file.Path plain = Files.createFile(file().toPath().resolveSibling("plain"));
         assertEquals(Files.getPosixFilePermissions(plain), Files.getPosixFilePermissions(file().toPath()));
+    }
+
+    @Test
+    void sealingGlassIsRememberedAfterASaveAndReload() throws Exception
+    {
+        Chest chest = QuarryFixtures.buildLayout(world, 0, 100, 0, 0, 0, 0, 0);
+        chest.getInventory().addItem(new ItemStack(Material.REDSTONE_BLOCK, 1));
+        Quarries list = QuarryCraft2.getInstance().getQuarryList();
+        list.addQuarry(chest, owner.getUniqueId());
+        world.getBlockAt(-1, 98, -1).setType(Material.STONE);
+        world.getBlockAt(0, 98, -1).setType(Material.WATER);
+        list.getQuarry(chest).mineNextBlock();
+        assertEquals(Material.GLASS, world.getBlockAt(0, 98, -1).getType(), "the water is sealed");
+        list.saveQuarries();
+        list.getQuarries().forEach(Quarry::cancel);
+
+        world.getBlockAt(1, 98, -1).setType(Material.STONE);
+        Quarries reloaded = new Quarries();
+        Quarry again = reloaded.getQuarries().get(0);
+        float before = again.getStoredEnergy();
+        again.mineNextBlock();
+        assertEquals(Material.AIR, world.getBlockAt(0, 98, -1).getType());
+        assertEquals(Material.AIR, world.getBlockAt(1, 98, -1).getType(), "the glass was cleared on the way to the stone");
+        assertEquals(before - Material.STONE.getHardness(), again.getStoredEnergy(), 1e-3, "only the stone is paid for");
+        reloaded.getQuarries().forEach(Quarry::cancel);
     }
 }

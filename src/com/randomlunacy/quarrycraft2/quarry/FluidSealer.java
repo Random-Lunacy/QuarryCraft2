@@ -63,6 +63,18 @@ public final class FluidSealer
         return placedGlass.size();
     }
 
+    /** The remembered glass, for saving. */
+    public List<Block> placedGlass()
+    {
+        return List.copyOf(placedGlass);
+    }
+
+    /** Remembers glass the quarry placed earlier, when it is loaded again. */
+    public void rememberGlass(Block block)
+    {
+        placedGlass.add(block);
+    }
+
     /**
      * Seals the given fluid next to the cell the cursor is on, before that cell becomes air. A source at the cursor cell itself
      * also becomes remembered glass.

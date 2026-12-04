@@ -119,7 +119,7 @@ public class Quarries
                 int maxZ = q.getMaxZ();
                 fileString += quarryLoc.getWorld().getName() + ";" + quarryLoc.getBlockX() + ";" + quarryLoc.getBlockY() + ";"
                         + quarryLoc.getBlockZ() + ";" + minX + ";" + minZ + ";" + maxX + ";" + maxZ + ";" + q.isClassicMode()
-                        + ";" + q.getOwner() + ";" + q.isPaused() + ";" + q.getStoredEnergy() + "\n";
+                        + ";" + q.getOwner() + ";" + q.isPaused() + ";" + q.getStoredEnergy() + ";" + q.getPlacedGlass() + "\n";
             }
 
             try
@@ -208,7 +208,19 @@ public class Quarries
                     }
                     classicMode = locString[8].trim().contentEquals("true");
                     Location quarryLoc = new Location(w, x, y, z);
-                    addQuarry(quarryLoc, minX, maxX, minZ, maxZ, classicMode, ownerId, isPaused, storedEnergy);
+                    if (addQuarry(quarryLoc, minX, maxX, minZ, maxZ, classicMode, ownerId, isPaused, storedEnergy)
+                            && locString.length >= 13)
+                    {
+                        try
+                        {
+                            myQuarries.get(myQuarries.size() - 1).setPlacedGlass(locString[12].trim());
+                        }
+                        catch (IllegalArgumentException e)
+                        {
+                            Logger.logSevere("Ignoring unreadable sealing glass list for quarry at " + locString[0] + " " + x + ","
+                                    + y + "," + z + ": " + e.getMessage());
+                        }
+                    }
 
                 }
                 while (currentCoords != null);
