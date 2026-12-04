@@ -10,6 +10,22 @@ mvn package
 
 The jar is written to `target/QuarryCraft2-<version>.jar`. CI runs the same command on every pull request and on every push to `main`.
 
+## Releasing
+
+Every run of the build workflow uploads the jar as the `QuarryCraft2-jar` artifact, for testing a pull request or `main`.
+
+To publish a release:
+
+1. In a pull request, set the version in `pom.xml` and rename the `## Unreleased` heading in `CHANGELOG.md` to `## <version> - <date>` (add a new `## Unreleased` above it when the next change comes).
+2. After it is merged, tag that commit on `main` and push the tag:
+
+   ```bash
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
+The release workflow checks that the tag matches the `pom.xml` version, takes the release notes from that changelog section (`scripts/release-notes.sh <version>` shows them), builds and tests, and creates the GitHub release with the jar attached. A version containing `-` (for example `0.2.0-rc1`) is marked as a pre-release.
+
 ## Code structure
 
 `objects/Quarry.java` is the coordinator for one quarry. It keeps the quarry's state (owner, paused, the one-time alert flag, classic or ender mode), runs the tick loop, and has the methods the listeners and the save code call. The work itself is done by small classes in `src/com/randomlunacy/quarrycraft2/quarry/`, each of which can be tested on its own:
