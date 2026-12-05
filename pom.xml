@@ -80,7 +80,7 @@
             <!-- The build named in MockBukkit's manifest (Paper-Version). A different build fails with a registry data mismatch.
                  It is also a compile dependency for the guide book's icons (Adventure's sprite components), which are only used when the
                  server is Paper; see GuideBook. Everything else must stick to the Spigot API. -->
-            <version>26.3.build.200-stable</version>
+            <version>26.3.build.273-stable</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
