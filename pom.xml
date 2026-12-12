@@ -110,7 +110,7 @@
         <dependency>
             <groupId>org.mockbukkit.mockbukkit</groupId>
             <artifactId>mockbukkit-v26.3</artifactId>
-            <version>4.130.0</version>
+            <version>4.134.1</version>
             <scope>test</scope>
         </dependency>
         <dependency>
