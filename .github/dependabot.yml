@@ -13,6 +13,13 @@ updates:
       # (no published jars). Only follow real releases (16.18.x).
       - dependency-name: "com.github.TechFortress:GriefPrevention"
         update-types: ["version-update:semver-major"]
+      # paper-api must be the exact build named in MockBukkit's manifest (Paper-Version), or the
+      # tests fail with a registry data mismatch. Dependabot bumps it to the latest build, which
+      # is not the one MockBukkit was built against (#121: build 273 vs MockBukkit's 272), and it
+      # bumps MockBukkit in a separate PR, so neither can pass alone (#121, #122).
+      # Bump it by hand with mockbukkit-v26.3: read Paper-Version from the MockBukkit jar's
+      # META-INF/MANIFEST.MF and set both versions in pom.xml in one change.
+      - dependency-name: "io.papermc.paper:paper-api"
 
   # Enable version updates for GitHub actions
   - package-ecosystem: "github-actions"
