@@ -9,5 +9,6 @@
 			"scope": "workspace"
 		}
 	},
-	"java.format.settings.url": ".vscode/java-formatter-config.xml"
+	"java.format.settings.url": ".vscode/java-formatter-config.xml",
+	"java.compile.nullAnalysis.mode": "automatic"
 }
